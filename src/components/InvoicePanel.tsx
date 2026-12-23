@@ -19,7 +19,7 @@ export function InvoicePanel({ order, view }: Props) {
       )}
       {view.totalMayChange && (
         <p className="total-note">
-          За {view.pricedCount} позиций из {view.totalCount}. Стоимость остальных добавится, когда мы их подберём.
+          За {view.pricedCount} позиций из {view.totalCount}. Когда подберём остальное, сумма вырастет.
         </p>
       )}
       <div className={`payment payment-${view.payment}`}>
@@ -30,13 +30,13 @@ export function InvoicePanel({ order, view }: Props) {
       {view.payment !== 'none' && (
         <>
           <a
-            className={view.payment === 'due' ? 'button button-primary' : 'button'}
+            className={view.payment === 'due' ? 'button button-primary' : 'button button-quiet'}
             href={`./${order.invoice.filename}`}
             download={`Счёт ${order.invoice.number}.pdf`}
           >
-            {view.payment === 'early' ? 'Скачать предварительный счёт' : 'Скачать счёт, PDF'}
+            {view.payment === 'early' ? 'Предварительный счёт, PDF' : 'Скачать счёт, PDF'}
           </a>
-          <p className="invoice-note">№ {order.invoice.number}. Учебный, не для реальных платежей.</p>
+          <p className="invoice-note">№ {order.invoice.number}. Учебный документ: банковских реквизитов в нём нет.</p>
         </>
       )}
     </section>

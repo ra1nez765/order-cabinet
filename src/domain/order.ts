@@ -1,15 +1,25 @@
 import { STAGE_INFO } from './stages';
 import type { ItemState, ItemView, Order, OrderItem, OrderView, Stage } from './types';
 
-/** Расхождения, которые покупателю стоит заметить до согласования. После него подсказка уже не нужна. */
-const HINTS: Record<number, string> = {
-  8: 'В заявке не указан класс жёсткости. Предложена труба SN4.',
+/**
+ * Поставщик уточнил то, чего не было в заявке. Сейчас проверяем класс жёсткости трубы (SN):
+ * от него зависит, какую нагрузку грунта она выдержит, поэтому молча подставлять его нельзя.
+ */
+function unrequestedDetail(item: OrderItem): string | null {
+  const offered = item.supplierName?.match(/\bSN\d+/)?.[0];
+  if (!offered || /\bSN\d+/.test(item.clientName)) return null;
+  return `Вы не указали класс жёсткости, предлагаем ${offered}`;
+}
+
+/** Предложение есть, только если известны товар и ненулевая цена. Иначе это не «0 ₽», а отсутствие цены. */
+const hasOffer = (item: OrderItem) =>
+  Boolean(item.supplierName) && (item.unitPriceKopecks ?? 0) > 0 && item.quantity > 0;
+
+/** Минимальный срок в днях: «2-3 рабочих дня после оплаты» → 2. Срок без числа считаем неизвестным. */
+const etaDays = (item: OrderItem) => {
+  const days = parseInt(item.shippingEta ?? '', 10);
+  return Number.isNaN(days) ? Infinity : days;
 };
-
-const hasOffer = (item: OrderItem) => item.supplierName !== null && item.unitPriceKopecks !== null;
-
-/** Минимальный срок в днях: «2-3 рабочих дня после оплаты» → 2. */
-const etaDays = (item: OrderItem) => (item.shippingEta ? parseInt(item.shippingEta, 10) : Infinity);
 
 /** firstEta — самый короткий срок в заявке: такие позиции уезжают первой партией. */
 function itemState(item: OrderItem, stage: Stage, firstEta: number): ItemState {
@@ -48,13 +58,20 @@ function toView(item: OrderItem, stage: Stage, firstEta: number): ItemView {
           eta: item.shippingEta,
         }
       : null,
-    hint: stage === 'matching' || stage === 'decision' ? (HINTS[item.id] ?? null) : null,
+    hint: stage === 'matching' || stage === 'decision' ? unrequestedDetail(item) : null,
   };
+}
+
+/** С какого состояния открыть заявку по данным учётной системы, если в адресе ничего не указано. */
+export function stageFromOrder(order: Order): Stage {
+  if (order.paymentStatus === 'paid') return 'assembling';
+  if (order.processedCount === 0) return 'received';
+  return order.processedCount < order.totalCount ? 'matching' : 'decision';
 }
 
 /** Всё, что нужно экрану, выводится из заявки и её состояния. Компоненты ничего не считают. */
 export function buildOrderView(order: Order, stage: Stage): OrderView {
-  const firstEta = Math.min(...order.items.map(etaDays));
+  const firstEta = Math.min(...order.items.filter(hasOffer).map(etaDays));
   const items = order.items.map((item) => toView(item, stage, firstEta));
   const offers = items.flatMap((item) => (item.offer ? [item.offer] : []));
   return {

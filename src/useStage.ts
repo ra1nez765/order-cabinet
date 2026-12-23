@@ -1,28 +1,26 @@
 import { useCallback, useEffect, useState } from 'react';
 import { STAGES, type Stage } from './domain/types';
 
-/** Состояние из учебных данных: 9 позиций из 10 подобраны, счёт не оплачен. */
-const DEFAULT_STAGE: Stage = 'matching';
-
-function readStage(): Stage {
+function readStage(fallback: Stage): Stage {
   const value = new URLSearchParams(window.location.search).get('state');
-  return STAGES.find((stage) => stage === value) ?? DEFAULT_STAGE;
+  return STAGES.find((stage) => stage === value) ?? fallback;
 }
 
 /** Состояние хранится в адресе (?state=payment): на любой экран можно дать прямую ссылку. */
-export function useStage(): [Stage, (stage: Stage) => void] {
-  const [stage, setStage] = useState(readStage);
+export function useStage(fallback: Stage): [Stage, (stage: Stage) => void] {
+  const [stage, setStage] = useState(() => readStage(fallback));
 
   useEffect(() => {
-    const sync = () => setStage(readStage());
+    const sync = () => setStage(readStage(fallback));
     window.addEventListener('popstate', sync);
     return () => window.removeEventListener('popstate', sync);
-  }, []);
+  }, [fallback]);
 
   const go = useCallback((next: Stage) => {
-    window.history.pushState(null, '', `?state=${next}`);
+    // Повторный выбор того же состояния не должен засорять историю браузера.
+    if (readStage(fallback) !== next) window.history.pushState(null, '', `?state=${next}`);
     setStage(next);
-  }, []);
+  }, [fallback]);
 
   return [stage, go];
 }

@@ -1,22 +1,18 @@
 import type { CSSProperties } from 'react';
 import { STAGE_INFO, STEPS } from '../domain/stages';
-import type { Stage } from '../domain/types';
+import type { OrderView } from '../domain/types';
 
-interface Props {
-  stage: Stage;
-  /** На шаге подбора труба заполнена ровно на долю подобранных позиций. */
-  matched: number;
-  total: number;
-}
-
-export function PipeTrack({ stage, matched, total }: Props) {
+export function PipeTrack({ view }: { view: OrderView }) {
+  const { stage, items, pricedCount, totalCount } = view;
   const { step, waiting } = STAGE_INFO[stage];
+  const shipped = items.filter((item) => item.state === 'shipped').length;
 
-  const fillOf = (index: number): number => {
-    if (index < step) return 1;
-    if (index > step || waiting) return 0;
-    return stage === 'matching' ? matched / total : 0.5;
+  /** Текущий отрезок заполняется, только когда есть что посчитать: подобранные или отгруженные позиции. */
+  const progress: Partial<Record<typeof stage, [number, number]>> = {
+    matching: [pricedCount, totalCount],
+    shipping: [shipped, pricedCount],
   };
+  const current = progress[stage];
 
   const classOf = (index: number): string => {
     if (index < step) return 'is-done';
@@ -24,12 +20,17 @@ export function PipeTrack({ stage, matched, total }: Props) {
     return waiting ? 'is-waiting' : 'is-current';
   };
 
+  const fillOf = (index: number): number => {
+    if (index < step) return 1;
+    return index === step && current && current[1] > 0 ? current[0] / current[1] : 0;
+  };
+
   const captionOf = (index: number): string => {
     if (index < step) return 'Готово';
     if (index > step) return 'Впереди';
-    if (waiting) return 'После оплаты';
+    if (waiting) return waiting;
     if (stage === 'decision') return 'Ждём вас';
-    return stage === 'matching' ? `Сейчас: ${matched} из ${total}` : 'Сейчас';
+    return current ? `Сейчас: ${current[0]} из ${current[1]}` : 'Сейчас';
   };
 
   return (

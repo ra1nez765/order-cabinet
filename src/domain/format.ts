@@ -17,9 +17,8 @@ export function plural(count: number, one: string, few: string, many: string): s
   return form === 'one' ? one : form === 'few' ? few : many;
 }
 
-export const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
+/** «Тройник DN110» → «тройник DN110», но «DN110» и «ПВХ» не трогаем. */
+export const lowerFirst = (text: string): string => text.replace(/^[А-ЯЁ](?=[а-яё])/, (letter) => letter.toLowerCase());
 
-export const idList = (items: { id: number }[]): string => items.map((item) => item.id).join(', ');
-
-/** «2-3 рабочих дня после оплаты» → «2–3 рабочих дня после оплаты». */
-export const formatEta = (eta: string): string => eta.replace(/(\d)-(\d)/g, '$1–$2');
+/** «2-3 рабочих дня» → «2–3 рабочих дня». Символ \u2060 не даёт перенести строку внутри «2–3». */
+export const formatEta = (eta: string): string => eta.replace(/(\d)-(\d)/g, '$1\u2060–\u2060$2');

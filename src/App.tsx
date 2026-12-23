@@ -6,28 +6,30 @@ import { ItemsTable } from './components/ItemsTable';
 import { PayerDetails } from './components/PayerDetails';
 import { PipeTrack } from './components/PipeTrack';
 import { StatusHeader } from './components/StatusHeader';
-import { buildOrderView } from './domain/order';
-import { canMove, positions } from './domain/stages';
+import { buildOrderView, stageFromOrder } from './domain/order';
+import { canMove } from './domain/stages';
 import type { Order, Stage } from './domain/types';
 import { useStage } from './useStage';
 
 const order: Order = data;
+const initialStage = stageFromOrder(order);
 
 export function App() {
-  const [stage, setStage] = useStage();
-  const [notice, setNotice] = useState<string | null>(null);
+  const [stage, setStage] = useStage(initialStage);
+  /** Последнее решение покупателя. Показываем его только в том состоянии, куда оно привело. */
+  const [decision, setDecision] = useState<{ stage: Stage; text: string } | null>(null);
   const view = buildOrderView(order, stage);
 
   /** Проверяющий может открыть любое состояние. */
   const preview = (next: Stage) => {
-    setNotice(null);
+    setDecision(null);
     setStage(next);
   };
 
   /** Покупатель двигает заявку только по разрешённым переходам. */
-  const decide = (next: Stage, message: string) => {
+  const decide = (next: Stage, text: string) => {
     if (!canMove(stage, next)) return;
-    setNotice(message);
+    setDecision({ stage: next, text });
     setStage(next);
   };
 
@@ -43,12 +45,11 @@ export function App() {
           <StatusHeader
             orderNumber={order.number}
             view={view}
-            notice={notice}
-            onConfirm={() => decide('payment', `Решение принято: оформляем ${positions(view.pricedCount)}.`)}
-            onWait={() => decide('matching', 'Решение принято: продолжаем поиск.')}
+            notice={decision?.stage === stage ? decision.text : null}
+            onDecide={decide}
           />
           <InvoicePanel order={order} view={view} />
-          <PipeTrack stage={stage} matched={view.pricedCount} total={view.totalCount} />
+          <PipeTrack view={view} />
         </div>
         <ItemsTable view={view} />
         <PayerDetails payer={order.payer} stage={stage} />
