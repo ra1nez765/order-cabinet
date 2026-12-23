@@ -8,4 +8,4 @@ const stills = import.meta.glob<string>('../assets/stills/*.webp', { eager: true
 export const partPicture = (part: Part, blank: boolean): string => parts[`../assets/parts/${pictureOf(part)}${blank ? '-blank' : ''}.webp`];
 
 /** Кадр схемы из задания: виден сразу, пока загружается живая сцена, и остаётся, если она не запустилась. */
-export const stillOf = (stage: Stage): string | null => stills[`../assets/stills/${stage}.webp`] ?? null;
+export const stillOf = (stage: Stage): string => stills[`../assets/stills/${stage}.webp`];

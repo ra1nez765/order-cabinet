@@ -19,14 +19,6 @@ describe('страница целиком', () => {
     return plain(renderToString(<App />));
   };
 
-  it('другая заявка открывается по ссылке и не показывает чужой счёт', () => {
-    const text = page('?order=long&state=payment');
-    expect(text).toContain('Заявка № 853957');
-    expect(text).toContain('Труба ПВХ для наружной канализации DN160 SN4, 3000 мм');
-    expect(text).not.toContain('Скачать счёт');
-    expect(page('?order=nope')).toContain('Заявка № 853933');
-  });
-
   it('без адреса открывается подбор, неизвестное состояние не ломает страницу', () => {
     expect(page('')).toContain('Подобрали 9 позиций из 10');
     expect(page('?state=<script>')).toContain('Подобрали 9 позиций из 10');

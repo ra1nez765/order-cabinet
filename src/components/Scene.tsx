@@ -8,7 +8,7 @@ import { markOf, readPart } from '../scene/catalog';
 import type { SceneEngine } from '../scene/engine';
 import { cancelFlight, showRow } from '../scene/flight';
 import { connectScene } from '../scene/link';
-import { partPicture, stillOf } from '../scene/pictures';
+import { stillOf } from '../scene/pictures';
 
 const FLOOR_HEIGHT = 0.1;
 const MAX_NOTES = 3;
@@ -34,7 +34,7 @@ const rank = ({ item, note }: { item: ItemView; note: { quiet: boolean } }) => (
  * Заявка в виде трубопровода. Детали, их размеры и порядок сборки выводятся из названий, поэтому схема
  * строится для любого списка. Пока идёт подбор, детали лежат порознь, после оплаты линия собирается.
  */
-export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
+export function Scene({ view }: { view: OrderView }) {
   const { stage, items } = view;
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -46,10 +46,6 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
   /** Ширина сцены: читать её у страницы на каждом кадре дорого. */
   const span = useRef(0);
   const [ready, setReady] = useState(false);
-  /** Без готового кадра детали ложатся на пустой пол. Подписывать их рано, пока они не на местах. */
-  const [landed, setLanded] = useState(stills);
-  /** Браузер не смог запустить трёхмерную сцену: тогда схема складывается из готовых картинок. */
-  const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [pointed, setPointed] = useState<number | null>(null);
 
@@ -90,6 +86,16 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assembly, stage]);
   const rest = useMemo(() => restWith(left), [restWith, left]);
+  /** Готовый кадр снят без отступа. Когда схема уступает место заголовку, он сжимается и сдвигается вместе с ней. */
+  const stillShift = useMemo(() => {
+    const [from, to] = [restWith(frameOf(stage).left).pins, rest.pins];
+    const ids = [...from.keys()].sort((a, b) => from.get(a)![0] - from.get(b)![0]);
+    const [first, last] = [ids[0], ids[ids.length - 1]];
+    if (left === frameOf(stage).left || first === last) return undefined;
+    const scale = (to.get(last)![0] - to.get(first)![0]) / (from.get(last)![0] - from.get(first)![0]);
+    const [x, y] = [0, 1].map((axis) => (to.get(last)![axis] - from.get(last)![axis] * scale) * 100);
+    return `translate(${x}%, ${y}%) scale(${scale})`;
+  }, [restWith, rest, stage, left]);
   const latest = useRef({ rest, pointed });
   latest.current = { rest, pointed };
 
@@ -217,18 +223,16 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
         live.dispose();
       });
       live.onFrame = () => follow.current();
-      live.arriving = !stills;
       const resize = () => live.resize(box.clientWidth, box.clientWidth / 1.845, Math.min(2, window.devicePixelRatio));
       resize();
       const size = new ResizeObserver(resize);
       size.observe(box);
       const sight = new IntersectionObserver(([entry]) => live.setVisible(entry.isIntersecting));
       sight.observe(box);
-      // Видеокарта может отобрать сцену (сон, нехватка памяти). Пока её нет, показываем картинки, потом строим заново.
+      // Видеокарта может отобрать сцену (сон, нехватка памяти). Пока её нет, показываем готовый кадр, потом строим заново.
       const lost = (event: Event) => {
         event.preventDefault();
         setReady(false);
-        setFailed(true);
       };
       const restored = () => setAttempt((count) => count + 1);
       element.addEventListener('webglcontextlost', lost);
@@ -240,11 +244,8 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
         element.removeEventListener('webglcontextrestored', restored);
       });
       live.onReady = () => {
-        setFailed(false);
         setReady(true);
-        if (stills) return live.greet();
-        const flight = window.setTimeout(() => setLanded(true), calm ? 0 : 500 + shown.current.assembly.pieces.length * 45);
-        cleanup.push(() => window.clearTimeout(flight));
+        live.greet();
       };
       // Отдельной задачей: на слабом телефоне подготовка сцены не должна держать страницу одним куском.
       const pause = () => new Promise<void>((resolve) => void window.setTimeout(resolve));
@@ -257,7 +258,8 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
       live.show(shown.current);
     };
 
-    const timer = window.setTimeout(() => start().catch(() => !gone && setFailed(true)), 60);
+    // Не запустилась — не беда: на её месте остаётся готовый кадр.
+    const timer = window.setTimeout(() => start().catch(() => {}), 60);
     return () => {
       gone = true;
       window.clearTimeout(timer);
@@ -343,38 +345,15 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
   }
 
   const active = pointed === null ? undefined : items.find((item) => item.id === pointed);
-  const still = stills ? stillOf(stage) : null;
-  const bare = !still && !failed && !landed;
 
   return (
     <div className="scene-wrap" id="scene">
       <div
-        className={`scene${ready ? ' is-ready' : ''}${bare ? ' is-bare' : ''}`}
+        className={`scene${ready ? ' is-ready' : ''}`}
         style={{ '--land': `${0.3 + assembly.pieces.length * 0.045}s` } as CSSProperties}
       >
         <div className="scene-stage" ref={wrap} aria-hidden="true">
-          {still && <img className="scene-still" src={still} alt="" decoding="sync" />}
-          {!still && failed &&
-            assembly.pieces.map((piece) => {
-              const dots = rest.dots.filter((dot) => dot.id === piece.id);
-              const left = Math.min(...dots.map((dot) => dot.x - dot.radius / 1.845));
-              const right = Math.max(...dots.map((dot) => dot.x + dot.radius / 1.845));
-              const top = Math.min(...dots.map((dot) => dot.y - dot.radius));
-              const bottom = Math.max(...dots.map((dot) => dot.y + dot.radius));
-              const item = items.find((candidate) => candidate.id === piece.id)!;
-              // Стояк снят лёжа, поэтому картинку поворачиваем раструбом к зрителю.
-              const upright = piece.part.kind === 'pipe' && Math.abs(Math.sin(piece.heading)) > 0.9;
-              const turn = upright ? `rotate(94deg) scale(${(bottom - top) / (right - left) / 1.845})` : undefined;
-              return (
-                <img
-                  key={piece.id}
-                  className="scene-part"
-                  src={partPicture(piece.part, item.offer === null)}
-                  alt=""
-                  style={{ left: `${left * 100}%`, top: `${top * 100}%`, width: `${(right - left) * 100}%`, height: `${(bottom - top) * 100}%`, transform: turn }}
-                />
-              );
-            })}
+          <img className="scene-still" src={stillOf(stage)} alt="" decoding="sync" style={{ transform: stillShift }} />
           <canvas
             ref={canvas}
             className={active ? 'is-pointing' : undefined}
@@ -430,7 +409,8 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
           </ul>
         )}
         <p className="scene-hint">
-          <span className="scene-turn">Схему можно повернуть. Нажмите на деталь, чтобы найти её в&nbsp;списке.</span>
+          Схема условная, не для монтажа.
+          <span className="scene-turn"> Поверните её или нажмите на деталь, чтобы найти товар в&nbsp;списке.</span>
           {assembly.hidden > 0 && <> На схеме первые {assembly.pieces.length}&nbsp;позиций, остальные в&nbsp;списке.</>}
         </p>
       </div>

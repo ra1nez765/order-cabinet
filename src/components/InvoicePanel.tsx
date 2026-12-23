@@ -45,12 +45,7 @@ export function InvoicePanel({ order, view }: Props) {
               {view.payment === 'early' ? 'Предварительный счёт, PDF' : 'Скачать счёт, PDF'}
             </span>
           </a>
-          <p className="invoice-note">№ {order.invoice.number}. Учебный документ: банковских реквизитов в нём нет.</p>
-        </div>
-      )}
-      {view.payment !== 'none' && !order.invoice.filename && (
-        <div className="document document-missing">
-          <p>Это проверочная заявка, счёта к ней нет. Учебный PDF приложен к заявке из задания.</p>
+          <p className="invoice-note">№ {order.invoice.number}. Учебный документ: банковских реквизитов в нём нет{view.payment === 'paid' && ', а отметка «не оплачено» осталась от образца'}.</p>
         </div>
       )}
     </section>

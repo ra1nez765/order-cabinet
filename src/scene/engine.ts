@@ -164,16 +164,11 @@ export class SceneEngine {
     const instant = this.calm;
     const looks = new Map(items.map((item) => [item.id, item]));
     const view = viewOf(stage);
-    const settle = first && !this.arriving;
 
-    if (settle || instant) {
+    if (first || instant) {
       this.azimuth.jump(view.azimuth);
       this.elevation.jump(view.elevation);
     } else {
-      if (first) {
-        this.azimuth.jump(view.azimuth - 16);
-        this.elevation.jump(view.elevation + 10);
-      }
       this.azimuth.to(view.azimuth);
       this.elevation.to(view.elevation);
     }
@@ -199,7 +194,7 @@ export class SceneEngine {
       const ghost = look.state === 'excluded' ? 1 : 0;
       const painted = look.painted ? 1 : 0;
 
-      if (instant || settle) {
+      if (instant || first) {
         for (const [spring, value] of [[actor.x, place.x], [actor.y, place.y], [actor.lift, place.lift], [actor.turn, place.turn + piece.heading], [actor.size, 1], [actor.paint, painted], [actor.ghost, ghost]] as const) spring.jump(value);
         return;
       }
@@ -270,9 +265,6 @@ export class SceneEngine {
   }
 
   private lastGone = 0;
-  /** Заявку открыли без готового кадра под сценой: детали ложатся на пол по одной. */
-  arriving = false;
-
   /** Блик проходит по всей линии слева направо. */
   sweep(delay = 0) {
     if (this.calm) return;

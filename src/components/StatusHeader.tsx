@@ -10,14 +10,12 @@ interface Props {
   orderNumber: string;
   company: string;
   view: OrderView;
-  /** Есть ли готовые кадры схемы: они видны, пока загружается трёхмерная сцена. */
-  stills?: boolean;
   notice: string | null;
   invoice: Order['invoice'] | null;
   onDecide: (next: Stage, notice: string) => void;
 }
 
-export function StatusHeader({ orderNumber, company, view, stills = false, notice, invoice, onDecide }: Props) {
+export function StatusHeader({ orderNumber, company, view, notice, invoice, onDecide }: Props) {
   const { stage, pricedCount, total } = view;
   const text = stageText(view);
   const missing = view.items.filter((item) => !item.offer);
@@ -48,17 +46,21 @@ export function StatusHeader({ orderNumber, company, view, stills = false, notic
         {/* После нажатия кнопки читается заголовок с пояснением: на него переходит фокус. Второй раз то же самое не объявляем. */}
         <div className="status" aria-live={notice ? 'off' : 'polite'}>
           <div key={`${orderNumber} ${stage}`} className="status-text">
-            <p className="order-number">Заявка № {orderNumber}</p>
+            <p className="order-number">
+              <span>Заявка № {orderNumber}</span>
+            </p>
             {notice && (
               <p className="notice" id="notice">
                 {notice}
               </p>
             )}
             <h1 ref={heading} tabIndex={-1} aria-describedby={notice ? 'notice' : undefined}>
-              {text.title}
+              <span>{text.title}</span>
             </h1>
             <p className={STAGE_INFO[stage].buyerTurn ? 'turn turn-buyer' : 'turn'}>{text.turn}</p>
-            <p className="lead">{text.text}</p>
+            <p className="lead">
+              <span>{text.text}</span>
+            </p>
           </div>
         </div>
 
@@ -79,7 +81,7 @@ export function StatusHeader({ orderNumber, company, view, stills = false, notic
                 >
                   <b>Оформить {offered}</b>
                   <span>
-                    На {formatMoney(total)}.{missing.length > 0 && ' Остальное можно заказать отдельно'}
+                    На {formatMoney(total)}.{missing.length > 0 && ' Остальное не войдёт в заказ'}
                   </span>
                 </button>
               )}
@@ -109,11 +111,13 @@ export function StatusHeader({ orderNumber, company, view, stills = false, notic
           )}
 
           <p className="next">
-            <b>Что дальше.</b> {text.next}
+            <span>
+              <b>Что дальше.</b> {text.next}
+            </span>
           </p>
         </div>
 
-        <Scene view={view} stills={stills} />
+        <Scene view={view} />
 
         <PipeTrack view={view} />
       </div>

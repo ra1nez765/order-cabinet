@@ -47,7 +47,6 @@ h1:focus { outline: none; }
 .demo-buttons button[aria-pressed='true'] { background: #dfeaed; color: var(--ink); font-weight: 650; }
 .demo-select { min-height: 36px; padding: 4px 8px; border: 0; border-radius: 6px; background: #123642; color: #fff; }
 .demo-stage { display: none; }
-.demo-order { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 
 .topbar { position: relative; z-index: 3; display: flex; justify-content: space-between; gap: 2px 16px; padding: 20px 0 26px; }
 .brand { font-weight: 700; }
@@ -56,8 +55,11 @@ h1:focus { outline: none; }
 /* Первый экран: слова слева, заказ из настоящих деталей справа */
 .hero { overflow: clip; padding: 0 var(--gutter) 100px; color: #fff; background: radial-gradient(90% 120% at 62% 8%, var(--floor-light), var(--floor) 46%, var(--floor-deep) 100%) var(--floor); }
 .hero-inner { display: grid; grid-template-columns: minmax(0, 41rem) minmax(0, 1fr); grid-template-rows: auto minmax(180px, 1fr) auto; }
-.status { grid-area: 1 / 1; position: relative; z-index: 2; pointer-events: none; }
-.status p, .status h1 { pointer-events: auto; width: fit-content; }
+.status { grid-area: 1 / 1; position: relative; z-index: 2; }
+.status p, .status h1 { width: fit-content; }
+/* Блоки текста шире самих слов и лежат над схемой. Мышь ловят только слова и кнопки, иначе деталь под пустым краем не нажать */
+.topbar, .status, .decide { pointer-events: none; }
+:is(.topbar, .status, .next) span, .turn, .notice, .decide :is(button, a) { pointer-events: auto; }
 .order-number { color: var(--on-floor); font-size: 1.125rem; }
 h1 { max-width: 7.7em; margin-top: 4px; font-size: clamp(3rem, 5.3vw, 5.25rem); line-height: 0.92; font-weight: 800; letter-spacing: -0.012em; }
 .notice { margin: 14px 0 10px; padding: 7px 14px; border-radius: 6px; background: var(--ok-bg); color: #14502f; font-weight: 650; }
@@ -99,8 +101,8 @@ h1 { max-width: 7.7em; margin-top: 4px; font-size: clamp(3rem, 5.3vw, 5.25rem); 
 .scene-stage canvas.is-pointing { cursor: pointer; }
 .is-ready canvas { opacity: 1; }
 .scene:not(.is-ready) .scene-turn { visibility: hidden; }
+.scene-still { transform-origin: 0 0; }
 .is-ready .scene-still { visibility: hidden; }
-.scene-part { position: absolute; object-fit: contain; filter: drop-shadow(4px 14px 10px rgb(3 24 31 / 0.45)); }
 .scene-hint { position: absolute; right: 40px; bottom: -4px; min-height: 1.4em; color: var(--on-floor); font-size: 0.9375rem; text-align: right; }
 .flight { position: fixed; z-index: 20; left: 0; top: 0; pointer-events: none; will-change: transform; filter: drop-shadow(0 26px 22px rgb(3 24 31 / 0.38)); }
 
@@ -122,7 +124,7 @@ h1 { max-width: 7.7em; margin-top: 4px; font-size: clamp(3rem, 5.3vw, 5.25rem); 
 .is-quiet .note-more { display: none; }
 .note.is-quiet button { max-width: 172px; }
 .is-quiet b { text-wrap: balance; }
-:is(.is-turning, .is-bare) :is(.notes, .leaders) { opacity: 0; }
+.is-turning :is(.notes, .leaders) { opacity: 0; }
 
 /* Ход заявки: прозрачная труба, которая заполняется по мере работы */
 .track { grid-area: 3 / 1 / 4 / 3; position: relative; z-index: 2; display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 28px; }
@@ -160,7 +162,6 @@ h1 { max-width: 7.7em; margin-top: 4px; font-size: clamp(3rem, 5.3vw, 5.25rem); 
 .paper { position: absolute; left: 32px; bottom: 0; width: 120px; height: calc(100% + 26px); clip-path: inset(-40px -40px 0 -40px); }
 .paper img { position: absolute; top: 0; width: 120px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgb(16 39 47 / 0.1), 0 10px 26px rgb(5 38 48 / 0.28); transform: rotate(-3deg); transform-origin: 50% 100%; }
 .stamp { position: absolute; left: 13px; top: 74px; padding: 3px 8px 4px; border: 2.5px solid var(--ok); border-radius: 5px; color: var(--ok); background: rgb(255 255 255 / 0.72); font: 800 1.5rem/1 var(--head); transform: rotate(-13deg); }
-.document-missing { padding-left: 32px !important; color: var(--muted); }
 .invoice-note { margin-top: 10px; color: var(--muted); font-size: 0.9375rem; line-height: 1.35; }
 
 /* Товары */
@@ -262,7 +263,7 @@ button.thumb { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .hero-inner { position: relative; }
   .is-gone { position: absolute; pointer-events: none; }
   .is-gone * { animation: none !important; }
-  :is(.is-turning, .is-bare) .notes { opacity: 1; }
+  .is-turning .notes { opacity: 1; }
   .scene-hint { position: static; padding: 0 0 14px; text-align: left; }
   .scene { display: flex; flex-direction: column; }
   .notes { position: static; order: 3; display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 12px 24px; }
@@ -273,7 +274,7 @@ button.thumb { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
   .invoice, .invoice-none { grid-template-columns: 1fr 1fr; }
   .document { grid-column: 1 / -1; border-left: 0 !important; border-top: 1px solid var(--line); }
-  .document:not(.document-missing) { min-height: 176px; }
+  .document { min-height: 176px; }
   .document a { justify-self: start; }
   .document .button { width: auto; min-width: 280px; }
   .paper { height: calc(100% - 14px); }
@@ -313,8 +314,7 @@ button.thumb { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   :root { --gutter: 18px; }
   h2 { font-size: 2.5rem; }
   .demo { gap: 8px; }
-  .demo-title, .demo-order span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .demo-order { flex: 1; min-width: 0; margin: 0; }
+  .demo-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .topbar { padding: 14px 0 18px; font-size: 0.9375rem; flex-wrap: wrap; }
   .hero { padding-bottom: 92px; }
   h1 { font-size: clamp(2.5rem, 12.8vw, 3.5rem); }

@@ -119,7 +119,7 @@ export function stageText({ stage, items, totalCount, total }: OrderView): Stage
         title: 'Оплата получена, собираем заказ',
         turn: 'От вас ничего не нужно',
         text: `Срок со дня оплаты: ${etaSummary(offered)}.`,
-        next: 'Отгрузим первую часть, не дожидаясь остальных позиций.',
+        next: new Set(offered.map((item) => item.offer?.eta)).size > 1 ? 'Отгрузим заказ. Сроки у позиций разные, поэтому он может прийти частями.' : 'Отгрузим заказ.',
       };
     case 'shipping':
       if (!rest.length) {
@@ -142,7 +142,7 @@ export function stageText({ stage, items, totalCount, total }: OrderView): Stage
         turn: 'Заказ выполнен',
         text: 'Счёт остаётся в кабинете, его можно скачать в любой момент.',
         next: missing.length
-          ? `В этот заказ ${leftOut}. Можно заказать отдельной заявкой.`
+          ? `В этот заказ ${leftOut}. Если всё ещё нужно, оформите новую заявку.`
           : 'Если что-то понадобится снова, оформите новую заявку.',
       };
   }
@@ -173,7 +173,7 @@ export function paymentText({ payment, pricedCount }: OrderView): { label: strin
         text: `Счёт на ${positionsAcc(pricedCount)} предварительный. Оплата после согласования.`,
       };
     case 'due':
-      return { label: 'Ждёт оплаты', text: `В счёте ${positions(pricedCount)}. Дальше его оплачивает ваша бухгалтерия.` };
+      return { label: 'Ждёт оплаты', text: `В счёте ${positions(pricedCount)}. Скачайте его, чтобы оплатить.` };
     case 'paid':
       return { label: 'Оплачен', text: 'Деньги поступили, доплачивать ничего не нужно.' };
   }
