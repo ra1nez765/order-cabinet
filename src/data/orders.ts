@@ -63,9 +63,9 @@ const long = sample('853957', [
 ]);
 
 export const ORDERS = {
-  task: { label: 'Из задания, 10 позиций', order: task as Order },
-  short: { label: 'Короткая, 4 позиции', order: short },
-  long: { label: 'Длинная, 16 позиций', order: long },
+  task: { label: 'Из задания (10)', order: task as Order },
+  short: { label: 'Короткая (4)', order: short },
+  long: { label: 'Длинная (16)', order: long },
 } as const;
 export type OrderKey = keyof typeof ORDERS;
 export const ORDER_KEYS = Object.keys(ORDERS) as OrderKey[];

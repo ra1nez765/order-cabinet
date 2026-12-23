@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { formatMoney, keepUnits } from '../domain/format';
 import type { ItemView, OrderView } from '../domain/types';
 import { assemble, spineOf } from '../scene/assembly';
@@ -46,6 +46,8 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
   /** Ширина сцены: читать её у страницы на каждом кадре дорого. */
   const span = useRef(0);
   const [ready, setReady] = useState(false);
+  /** Без готового кадра детали ложатся на пустой пол. Подписывать их рано, пока они не на местах. */
+  const [landed, setLanded] = useState(stills);
   /** Браузер не смог запустить трёхмерную сцену: тогда схема складывается из готовых картинок. */
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -237,10 +239,22 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
         element.removeEventListener('webglcontextlost', lost);
         element.removeEventListener('webglcontextrestored', restored);
       });
+      live.onReady = () => {
+        setFailed(false);
+        setReady(true);
+        if (stills) return live.greet();
+        const flight = window.setTimeout(() => setLanded(true), calm ? 0 : 500 + shown.current.assembly.pieces.length * 45);
+        cleanup.push(() => window.clearTimeout(flight));
+      };
+      // Отдельной задачей: на слабом телефоне подготовка сцены не должна держать страницу одним куском.
+      const pause = () => new Promise<void>((resolve) => void window.setTimeout(resolve));
+      const { assembly: first } = shown.current;
+      await pause();
+      await live.prepare(first.pieces, pause);
+      if (gone) return;
+      // Пока готовились, могли открыть другую заявку: её деталям чужие формы не подходят.
+      if (shown.current.assembly !== first) live.forget();
       live.show(shown.current);
-      setFailed(false);
-      setReady(true);
-      if (stills) live.greet();
     };
 
     const timer = window.setTimeout(() => start().catch(() => !gone && setFailed(true)), 60);
@@ -330,10 +344,14 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
 
   const active = pointed === null ? undefined : items.find((item) => item.id === pointed);
   const still = stills ? stillOf(stage) : null;
+  const bare = !still && !failed && !landed;
 
   return (
     <div className="scene-wrap" id="scene">
-      <div className={`scene${ready ? ' is-ready' : ''}`}>
+      <div
+        className={`scene${ready ? ' is-ready' : ''}${bare ? ' is-bare' : ''}`}
+        style={{ '--land': `${0.3 + assembly.pieces.length * 0.045}s` } as CSSProperties}
+      >
         <div className="scene-stage" ref={wrap} aria-hidden="true">
           {still && <img className="scene-still" src={still} alt="" decoding="sync" />}
           {!still && failed &&
@@ -390,7 +408,7 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
           )}
         </div>
         {notes.length > 0 && (
-          <ul className="notes" aria-label="Позиции, на которые стоит посмотреть" key={`${names} ${stage}`}>
+          <ul className={`notes notes-${stage}`} aria-label="Позиции, на которые стоит посмотреть" key={`${names} ${stage}`}>
             {notes.map(({ item, note }) => (
               <li
                 key={item.id}

@@ -53,7 +53,7 @@ describe('другие заявки', () => {
     const view = buildOrderView(order, stage);
     return renderToString(
       <>
-        <StatusHeader orderNumber={order.number} company={order.payer.name} view={view} notice={null} onDecide={() => {}} />
+        <StatusHeader orderNumber={order.number} company={order.payer.name} view={view} invoice={null} notice={null} onDecide={() => {}} />
         <InvoicePanel order={order} view={view} />
         <ItemsTable view={view} />
       </>,

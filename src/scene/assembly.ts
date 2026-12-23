@@ -181,6 +181,9 @@ function buildRun(stock: Stock): { line: Line; tail: Cursor; dock: Piece | null 
     const pipe = stock.take(isPipe);
     if (pipe) put(pipe);
     dock = put(reducing);
+  } else if (stock.size === 1 && stock.count(isPipe)) {
+    // Одинокая труба лежит раструбом туда же, что и в линии: когда тройник уходит из заказа, ей не нужно разворачиваться.
+    put(stock.take(isPipe)!);
   } else {
     const steep = stock.take(isSteep);
     if (steep) {

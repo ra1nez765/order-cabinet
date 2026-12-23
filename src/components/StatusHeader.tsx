@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { formatMoney } from '../domain/format';
 import { positionsAcc, STAGE_INFO, stageText } from '../domain/stages';
-import type { OrderView, Stage } from '../domain/types';
+import type { Order, OrderView, Stage } from '../domain/types';
+import { useGlide } from '../useGlide';
 import { PipeTrack } from './PipeTrack';
 import { Scene } from './Scene';
 
@@ -12,13 +13,17 @@ interface Props {
   /** Есть ли готовые кадры схемы: они видны, пока загружается трёхмерная сцена. */
   stills?: boolean;
   notice: string | null;
+  invoice: Order['invoice'] | null;
   onDecide: (next: Stage, notice: string) => void;
 }
 
-export function StatusHeader({ orderNumber, company, view, stills = false, notice, onDecide }: Props) {
+export function StatusHeader({ orderNumber, company, view, stills = false, notice, invoice, onDecide }: Props) {
   const { stage, pricedCount, total } = view;
   const text = stageText(view);
   const missing = view.items.filter((item) => !item.offer);
+
+  const body = useRef<HTMLDivElement>(null);
+  useGlide(body, `${orderNumber} ${stage} ${notice}`);
 
   const heading = useRef<HTMLHeadingElement>(null);
   /** Состояние, с которым страницу открыли. После первого перехода null. */
@@ -39,7 +44,7 @@ export function StatusHeader({ orderNumber, company, view, stills = false, notic
         <span className="brand">Кабинет покупателя</span>
         <span className="topbar-company">{company}</span>
       </header>
-      <div className="hero-inner">
+      <div className="hero-inner" ref={body}>
         {/* После нажатия кнопки читается заголовок с пояснением: на него переходит фокус. Второй раз то же самое не объявляем. */}
         <div className="status" aria-live={notice ? 'off' : 'polite'}>
           <div key={`${orderNumber} ${stage}`} className="status-text">
@@ -56,8 +61,6 @@ export function StatusHeader({ orderNumber, company, view, stills = false, notic
             <p className="lead">{text.text}</p>
           </div>
         </div>
-
-        <Scene view={view} stills={stills} />
 
         <div className="decide" key={stage}>
           {stage === 'matching' && missing.length > 0 && total !== null && (
@@ -90,15 +93,25 @@ export function StatusHeader({ orderNumber, company, view, stills = false, notic
           )}
 
           {stage === 'payment' && (
-            <button type="button" className="button button-ghost" onClick={() => onDecide('decision', 'Согласование отменено.')}>
-              Изменить решение
-            </button>
+            <div className="actions">
+              {/* На телефоне карточка со счётом ниже экрана, поэтому главное действие есть и здесь */}
+              {invoice && (
+                <a className="button button-pay" href={`./${invoice.filename}`} download={`Счёт ${invoice.number}.pdf`}>
+                  Скачать счёт, PDF
+                </a>
+              )}
+              <button type="button" className="button button-ghost" onClick={() => onDecide('decision', 'Согласование отменено.')}>
+                Изменить решение
+              </button>
+            </div>
           )}
 
           <p className="next">
             <b>Что дальше.</b> {text.next}
           </p>
         </div>
+
+        <Scene view={view} stills={stills} />
 
         <PipeTrack view={view} />
       </div>

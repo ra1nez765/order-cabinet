@@ -17,6 +17,7 @@ export function PartPicture({ item, index, blank }: { item: ItemView; index: num
       onClick={(event: MouseEvent<HTMLButtonElement>) => showPart(item.id, event.currentTarget.querySelector('img'))}
     >
       {image}
+      <span className="thumb-more">На схеме</span>
     </button>
   );
 }

@@ -64,8 +64,11 @@ async function shoot(): Promise<Record<string, string>> {
   table.resize(WIDTH, WIDTH / ASPECT, 1);
   NAMES.forEach((name, i) => {
     const part = readPart(i + 1, name);
+    const assembly = assemble([part]);
+    // Труба в списке смотрит раструбом вправо, как и большинство труб на схеме.
+    if (part.kind === 'pipe') assembly.pieces[0].heading += Math.PI;
     for (const painted of [true, false]) {
-      table.show({ stage: 'matching', assembly: assemble([part]), items: [{ id: part.id, state: 'matched', painted, label: '' }] });
+      table.show({ stage: 'matching', assembly, items: [{ id: part.id, state: 'matched', painted, label: '' }] });
       table.drawNow();
       files[`parts/${pictureOf(part)}${painted ? '' : '-blank'}`] = trim(second, 280);
     }

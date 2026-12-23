@@ -129,4 +129,9 @@ describe('любой другой список', () => {
     expect(pieces).toHaveLength(MAX_PIECES);
     expect(hidden).toBe(60 - MAX_PIECES);
   });
+
+  it('труба не разворачивается, когда её сосед не вошёл в заказ', () => {
+    const headingOf = (aside?: Set<number>) => assemble(task, aside).pieces.find((piece) => piece.id === 8)!.heading;
+    expect(headingOf(new Set([10]))).toBeCloseTo(headingOf());
+  });
 });

@@ -52,6 +52,7 @@ export function App() {
           view={view}
           stills={orderKey === 'task'}
           notice={decision?.stage === stage ? decision.text : null}
+          invoice={order.invoice.filename ? order.invoice : null}
           onDecide={decide}
         />
         <div className="page">

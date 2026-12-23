@@ -73,6 +73,8 @@ h1 { max-width: 7.7em; margin-top: 4px; font-size: clamp(3rem, 5.3vw, 5.25rem); 
 .button { display: inline-flex; justify-content: center; align-items: center; min-height: 50px; padding: 10px 24px; border: 1.5px solid var(--action); border-radius: 8px; background: transparent; color: var(--action); font-weight: 700; text-decoration: none; cursor: pointer; }
 .button-ghost { border-color: rgb(255 255 255 / 0.62); color: #fff; }
 .button-ghost:hover { background: #fff; border-color: #fff; color: var(--ink); }
+/* Пара к кнопке у счёта: нужна там, где сам счёт ниже первого экрана */
+.button-pay { display: none; border-color: var(--pipe-light); background: var(--pipe-light); color: #331402; }
 .button-primary { background: var(--action); color: #fff; }
 
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 30.5rem; }
@@ -119,7 +121,7 @@ h1 { max-width: 7.7em; margin-top: 4px; font-size: clamp(3rem, 5.3vw, 5.25rem); 
 .is-quiet .note-more { display: none; }
 .note.is-quiet button { max-width: 172px; }
 .is-quiet b { text-wrap: balance; }
-.is-turning :is(.notes, .leaders) { opacity: 0; }
+:is(.is-turning, .is-bare) :is(.notes, .leaders) { opacity: 0; }
 
 /* Ход заявки: прозрачная труба, которая заполняется по мере работы */
 .track { grid-area: 3 / 1 / 4 / 3; position: relative; z-index: 2; display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 28px; }
@@ -201,7 +203,8 @@ td.cell-sum.unknown { font: inherit; }
 /* Вид детали: вписан в одну и ту же площадку, какой бы длины ни была деталь */
 .thumb { display: grid; place-items: center; width: 112px; height: 72px; padding: 6px 8px; border: 0; border-radius: 8px; background: linear-gradient(160deg, #eef4f5, #d8e3e7); }
 .thumb img { width: 100%; height: 100%; min-height: 0; object-fit: contain; filter: drop-shadow(2px 5px 4px rgb(8 44 55 / 0.3)); }
-button.thumb { cursor: pointer; }
+button.thumb { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.thumb-more { display: none; }
 .is-awaiting .thumb img { opacity: 0; }
 
 .items-total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 20px; margin-top: 12px; padding: 18px 24px 16px; border-radius: 14px; background: linear-gradient(100deg, var(--floor-deep), var(--floor)); color: var(--on-floor); font-size: 1.1875rem; }
@@ -254,13 +257,15 @@ button.thumb { cursor: pointer; }
   .status, .scene-wrap, .decide, .track { grid-area: auto; }
   .scene-wrap { justify-self: center; width: min(100%, 720px); margin: 0; }
   .leaders, .note.is-quiet { display: none; }
-  .is-turning .notes { opacity: 1; }
+  /* На сборке слова над схемой не говорят, что за деталь лежит в стороне */
+  .notes-assembling .note.is-quiet { display: block; }
+  :is(.is-turning, .is-bare) .notes { opacity: 1; }
   .scene-hint { position: static; padding: 0 0 14px; text-align: left; }
   .scene { display: flex; flex-direction: column; }
   .notes { position: static; order: 3; display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 12px 24px; }
   .note { position: static; width: auto; }
   .note.is-flipped button { padding: 4px 0 4px 14px; border-left: 1.5px solid #fff; border-right: 0; text-align: left; }
-  .note button { width: 100%; max-width: none; }
+  .note button, .note.is-quiet button { width: 100%; max-width: none; }
   .decide { padding-top: 24px; }
 
   .invoice, .invoice-none { grid-template-columns: 1fr 1fr; }
@@ -279,7 +284,12 @@ button.thumb { cursor: pointer; }
   .row .cell-id { display: none; }
   .row .cell-picture { grid-row: 1 / span 4; margin-right: 12px; }
   .cell-picture { align-self: start; }
-  .row .thumb { width: 100px; height: 80px; }
+  /* Мышью деталь подсказывает себя сама, а пальцем нет, поэтому обратный путь к схеме подписан */
+  .row .thumb { width: 100px; height: auto; padding: 8px 8px 6px; }
+  .row .thumb img { height: 60px; }
+  .row .thumb-more { display: block; margin-top: 4px; color: var(--action); font-size: 0.875rem; line-height: 1.2; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(12 84 104 / 0.4); }
+  .actions { display: flex; flex-wrap: wrap; gap: 0 12px; }
+  .button-pay { display: inline-flex; }
   .row .hint { margin-bottom: 6px; }
   .badge-id, .cell-label { display: inline; font-weight: 400; color: var(--muted); }
   .cell-state { grid-column: 2 / -1; grid-row: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
@@ -307,11 +317,12 @@ button.thumb { cursor: pointer; }
   h1 { font-size: clamp(2.5rem, 12.8vw, 3.5rem); }
   .lead { font-size: 1.1875rem; }
   .turn { margin-top: 14px; }
-  .scene-wrap { width: calc(100% + 28px); margin: 4px -14px 0; }
+  .scene-wrap { width: calc(100% + 28px); margin: 12px -14px 0; }
   .notes { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 14px; }
   .scene-hint { padding: 0 14px 14px; }
   .decide { padding-top: 20px; }
   .decide .button { width: 100%; }
+  .decide .button, .choices { margin-bottom: 12px; }
   .choices { grid-template-columns: minmax(0, 1fr); }
   .choice { min-height: 0; }
 
@@ -336,7 +347,8 @@ button.thumb { cursor: pointer; }
   .row { grid-template-columns: 84px auto minmax(0, 1fr) auto; padding: 16px 18px; }
   .row:last-child { border-radius: 0; }
   .row .cell-picture { margin-right: 8px; }
-  .row .thumb { width: 76px; height: 72px; }
+  .row .thumb { width: 76px; padding: 6px 4px 5px; }
+  .row .thumb img { height: 50px; }
   .payer dl { grid-template-columns: minmax(0, 1fr); }
   .items-total { margin-inline: -18px; padding-inline: 18px; border-radius: 0; }
 
@@ -369,19 +381,27 @@ button.thumb { cursor: pointer; }
   .is-ready .scene-still { transition: visibility 0s 0.32s; }
   .notes, .leaders { transition: opacity 0.35s ease-out 0.25s; }
   .is-turning :is(.notes, .leaders) { transition: opacity 0.15s; }
-  .is-live .notes .note, .is-live .leaders g { animation: appear 0.45s ease-out 0.75s backwards; }
+  .is-live .notes .note, .is-live .leaders g { animation: appear 0.45s ease-out var(--land) backwards; }
   .tip { animation: appear 0.16s ease-out; }
   .is-live :is(.status-text, .decide) > * { animation: arrive 0.6s var(--glide) backwards; }
   .is-live .status-text > :nth-child(2) { animation-delay: 50ms; }
   .is-live .status-text > :nth-child(3) { animation-delay: 100ms; }
   .is-live .status-text > :nth-child(n + 4) { animation-delay: 150ms; }
   .is-live .decide > * { animation-delay: 220ms; }
+  /* На телефоне слова занимают почти весь экран: они сменяются быстрее, чтобы он не пустел */
+  @media (max-width: 640px) {
+    .is-live :is(.status-text, .decide) > :nth-child(n) { animation-duration: 0.45s; animation-delay: 0s; }
+    .is-live .status-text > :nth-child(n + 3) { animation-delay: 40ms; }
+    .is-live .decide > :nth-child(n) { animation-delay: 80ms; }
+  }
   .pipe::after { transition: clip-path 0.7s var(--glide) calc(var(--step) * 90ms); }
   .is-live .payment-label { animation: arrive 0.6s var(--glide); }
   .is-live .stamp { animation: press 0.42s cubic-bezier(0.3, 0, 0.2, 1) 0.5s backwards; }
   .paper img { transition: transform 0.5s var(--glide); }
   .document a:hover .paper img { transform: translateY(-16px) rotate(0deg); }
+  button.thumb { transition: transform 0.12s ease-out; }
   .button, .choice { transition: background-color 0.18s, border-color 0.18s, color 0.18s, transform 0.12s ease-out; }
+  .thumb:active { transform: scale(0.95); }
   .button:active, .choice:active { transform: scale(0.98); }
   .row td, .row { transition: background-color 0.3s; }
   :is(.row .cell-picture, .request-row)::after { transition: opacity 0.3s; }

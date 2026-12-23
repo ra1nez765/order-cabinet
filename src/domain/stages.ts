@@ -1,4 +1,4 @@
-import { formatEta, keepUnits, lowerFirst, plural } from './format';
+import { formatEta, formatMoney, keepUnits, lowerFirst, plural } from './format';
 import type { ItemView, OrderView, PaymentState, Stage } from './types';
 
 /** Шаги на схеме. Оплаты здесь нет намеренно: у неё отдельный статус рядом со счётом. */
@@ -61,7 +61,7 @@ function names(items: ItemView[]): string {
 }
 
 /** Тексты для покупателя. Количества, названия и сроки берутся из заявки, а не вписаны вручную. */
-export function stageText({ stage, items, totalCount }: OrderView): StageText {
+export function stageText({ stage, items, totalCount, total }: OrderView): StageText {
   const offered = items.filter((item) => item.offer);
   const missing = items.filter((item) => !item.offer);
   const shipped = items.filter((item) => item.state === 'shipped');
@@ -111,7 +111,7 @@ export function stageText({ stage, items, totalCount }: OrderView): StageText {
       return {
         title: 'Заказ согласован, можно оплачивать',
         turn: 'Оплатите счёт',
-        text: `В заказе ${positions(offered.length)}.` + (missing.length ? ` В него ${leftOut}.` : ''),
+        text: `К оплате ${formatMoney(total ?? 0)} за ${positionsAcc(offered.length)}.` + (missing.length ? ` В заказ ${leftOut}.` : ''),
         next: 'Когда деньги поступят, начнём сборку. Сроки отгрузки считаем со дня оплаты.',
       };
     case 'assembling':

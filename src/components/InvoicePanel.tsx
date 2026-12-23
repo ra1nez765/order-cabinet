@@ -13,7 +13,7 @@ export function InvoicePanel({ order, view }: Props) {
   return (
     <section className={`invoice invoice-${view.payment}`} aria-labelledby="invoice-title">
       <div className="invoice-sum">
-        <h2 id="invoice-title">{view.totalMayChange ? 'Предварительный итог' : 'Сумма заказа'}</h2>
+        <h2 id="invoice-title">{view.totalMayChange || (view.payment === 'early' && view.total !== null) ? 'Предварительный итог' : 'Сумма заказа'}</h2>
         {view.total === null ? (
           <p className="total total-empty">Ещё не посчитана</p>
         ) : (

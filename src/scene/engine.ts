@@ -109,11 +109,17 @@ export class SceneEngine {
   private calm: boolean;
   /** Вызывается после каждого кадра: подписи поверх сцены едут вместе с деталями. */
   onFrame: () => void = () => {};
+  /** Вызывается один раз, когда сцену можно показывать. */
+  onReady: () => void = () => {};
+  private held = false;
+  private disposed = false;
 
   constructor(canvas: HTMLCanvasElement, { calm = false, floor: withFloor = true } = {}) {
     this.canvas = canvas;
     this.calm = calm;
     this.renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, failIfMajorPerformanceCaveat: true, powerPreference: 'high-performance' });
+    // Проверка ошибок заставляет страницу ждать видеокарту, на готовом сайте она не нужна.
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.toneMappingExposure = 1;
     this.renderer.shadowMap.enabled = true;
@@ -250,7 +256,14 @@ export class SceneEngine {
         mesh.visible = false;
         this.scene.add(mesh);
       }
-      this.renderer.compile(this.scene, this.camera);
+      // Видеокарта собирает шейдеры сама, страница в это время не стоит: первый кадр рисуем, когда всё готово.
+      this.held = true;
+      void this.renderer.compileAsync(this.scene, this.camera).then(() => {
+        this.held = false;
+        if (this.disposed) return;
+        this.onReady();
+        this.wake();
+      });
     }
     if (first || instant) this.eye = null;
     this.wake();
@@ -286,8 +299,24 @@ export class SceneEngine {
     this.sweep(0.55);
   }
 
+  private shapes = new Map<number, BufferGeometry>();
+  /** Готовит формы по одной, отдавая странице время между ними: так она не замирает при открытии. */
+  async prepare(pieces: readonly Piece[], pause: () => Promise<void>) {
+    for (const { id, part } of pieces) {
+      this.shapes.set(id, buildPart(part));
+      await pause();
+      if (this.disposed) return;
+    }
+  }
+
+  forget() {
+    this.shapes.forEach((shape) => shape.dispose());
+    this.shapes.clear();
+  }
+
   private create(piece: Piece, look: ItemLook): Actor {
-    const geometry = buildPart(piece.part);
+    const geometry = this.shapes.get(piece.id) ?? buildPart(piece.part);
+    this.shapes.delete(piece.id);
     const box = geometry.boundingBox!;
     const uniforms: PartUniforms = {
       uPaint: { value: 0 }, uFrom: { value: box.min.x }, uTo: { value: box.max.x }, uGhost: { value: 0 }, uGlow: { value: 0 }, uGleam: this.gleam,
@@ -386,7 +415,7 @@ export class SceneEngine {
   }
 
   private wake() {
-    if (this.frame || !this.visible || !this.input) return;
+    if (this.frame || this.held || !this.visible || !this.input) return;
     this.last = 0;
     this.frame = requestAnimationFrame(this.tick);
   }
@@ -536,6 +565,8 @@ export class SceneEngine {
     const [dx, dy] = [bx - ax, by - ay];
     const gap = Math.hypot(dx, dy);
     if (gap < 0.05) return;
+    // Пока деталь возвращается издалека, она не на оси, и линия указывала бы в пустоту.
+    if (Math.abs(dx * Math.sin(joint.heading) - dy * Math.cos(joint.heading)) > 0.03) return;
     mesh.visible = true;
     mesh.position.set(joint.x + ax + dx / 2, HEIGHT, -(joint.y + ay + dy / 2));
     mesh.rotation.y = joint.heading;
@@ -616,6 +647,8 @@ export class SceneEngine {
   }
 
   dispose() {
+    this.disposed = true;
+    this.forget();
     cancelAnimationFrame(this.frame);
     this.visible = false;
     [...this.actors.keys()].forEach((id) => this.remove(id));
