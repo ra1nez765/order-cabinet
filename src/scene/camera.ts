@@ -60,7 +60,7 @@ export const ASPECT = 1.845;
 export interface Frame { left: number; right: number; top: number; bottom: number }
 export const FRAME: Frame = { left: 0.03, right: 0.03, top: 0.05, bottom: 0.09 };
 /** Там, где покупатель выбирает, слева стоят две кнопки и длинный вопрос: схема уступает им место. */
-export const frameOf = (stage: Stage): Frame => (stage === 'decision' ? { ...FRAME, left: 0.19 } : FRAME);
+export const frameOf = (stage: Stage): Frame => (stage === 'decision' ? { ...FRAME, left: 0.18 } : FRAME);
 
 const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 

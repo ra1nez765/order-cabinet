@@ -57,11 +57,16 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
     return assemble((JSON.parse(names) as [number, string][]).map(([id, name]) => readPart(id, name)), aside);
   }, [names, excluded]);
 
+  /** Левое поле кадра: схема отступает, пока не освободит место заголовку и кнопкам. */
+  const [margin, setMargin] = useState({ key: '', left: 0 });
+  const frameKey = `${names} ${stage}`;
+  const left = margin.key === frameKey ? margin.left : frameOf(stage).left;
+
   /** Кадр в покое. По нему расставлены подписи, и он же показан, пока трёхмерная сцена не загрузилась. */
-  const rest = useMemo(() => {
+  const restWith = useMemo(() => (space: number) => {
     const stateOf = (id: number) => items.find((item) => item.id === id)!.state;
     const { azimuth, elevation } = viewOf(stage);
-    const camera = fitCamera(outline(assembly, stage, stateOf, FLOOR_HEIGHT), azimuth, elevation, frameOf(stage));
+    const camera = fitCamera(outline(assembly, stage, stateOf, FLOOR_HEIGHT), azimuth, elevation, { ...frameOf(stage), left: space });
     const dots = assembly.pieces.flatMap((piece) => {
       const place = placeOf(piece, stage, stateOf(piece.id));
       const at = (x: number, y: number, h = 0) => project(camera, [x - piece.x + place.x, FLOOR_HEIGHT + place.lift + h, -(y - piece.y + place.y)]);
@@ -81,6 +86,7 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
     // Состояния позиций целиком определяются заявкой и её состоянием.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assembly, stage]);
+  const rest = useMemo(() => restWith(left), [restWith, left]);
   const latest = useRef({ rest, pointed });
   latest.current = { rest, pointed };
 
@@ -122,14 +128,27 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
     const box = wrap.current;
     if (!box) return;
     const layout = () => {
-      // На узком экране подписи стоят списком под схемой, расставлять их не нужно.
-      if (window.matchMedia('(max-width: 1180px)').matches) return;
+      // На узком экране текст стоит над схемой, а подписи списком под ней: расставлять нечего.
+      if (window.matchMedia('(max-width: 1180px)').matches) return setMargin({ key: '', left: 0 });
       const [width, height] = [span.current, span.current / 1.845];
       const origin = box.getBoundingClientRect();
-      const texts = [...document.querySelectorAll('.status-text > *, .decide > *')].map((element): Box => {
-        const { left, top, right, bottom } = element.getBoundingClientRect();
-        return { left: left - origin.left, top: top - origin.top, right: right - origin.left, bottom: bottom - origin.top };
+      const texts = [...document.querySelectorAll('.status-text > *, .decide > .next, .decide button')].flatMap((element): Box[] => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const lines = element.matches('button, .turn, .notice') ? [element.getBoundingClientRect()] : [...range.getClientRects()];
+        return lines.map((line) => ({ left: line.left - origin.left, top: line.top - origin.top, right: line.right - origin.left, bottom: line.bottom - origin.top }));
       });
+      const clear = (space: number) =>
+        restWith(space).dots.every(({ x, y, radius }) =>
+          texts.every((text) => {
+            const dx = Math.max(text.left - x * width, 0, x * width - text.right);
+            const dy = Math.max(text.top - y * height, 0, y * height - text.bottom);
+            return Math.hypot(dx, dy) > radius * height + 4;
+          }),
+        );
+      const own = frameOf(stage).left;
+      const free = [own, 0.08, 0.13, 0.18, 0.23, 0.28, 0.34].filter((space) => space >= own).find(clear) ?? own;
+      if (free !== left) return setMargin({ key: frameKey, left: free });
       const list = [...labels.current].filter(([id]) => rest.middles.has(id));
       const spots = placeCallouts(
         list.map(([id, element]) => {
@@ -162,11 +181,14 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
       observer.disconnect();
       document.fonts?.removeEventListener('loadingdone', layout);
     };
+    // Остальное выводится из этих значений.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rest, noteIds]);
 
   const input = {
     assembly,
     stage,
+    left,
     items: items.map((item) => ({ id: item.id, state: item.state, painted: item.offer !== null, label: markOf(item.offer?.name ?? item.clientName) })),
   };
   const shown = useRef(input);
@@ -226,7 +248,7 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
   useEffect(() => {
     if (engine.current && ready) engine.current.show(shown.current);
     setPointed(null);
-  }, [assembly, stage, names, ready]);
+  }, [assembly, stage, names, ready, left]);
 
   useEffect(() => {
     engine.current?.point(pointed);

@@ -59,7 +59,7 @@ h1:focus { outline: none; }
 .status { grid-area: 1 / 1; position: relative; z-index: 2; pointer-events: none; }
 .status p, .status h1 { pointer-events: auto; width: fit-content; }
 .order-number { color: var(--on-floor); font-size: 1.125rem; }
-h1 { margin-top: 4px; font-size: clamp(3rem, 5.3vw, 5.25rem); line-height: 0.92; font-weight: 800; letter-spacing: -0.012em; }
+h1 { max-width: 7.7em; margin-top: 4px; font-size: clamp(3rem, 5.3vw, 5.25rem); line-height: 0.92; font-weight: 800; letter-spacing: -0.012em; }
 .notice { margin: 14px 0 10px; padding: 7px 14px; border-radius: 6px; background: var(--ok-bg); color: #14502f; font-weight: 650; }
 .turn { margin-top: 20px; padding: 5px 13px; border-radius: 6px; background: rgb(255 255 255 / 0.13); font-weight: 650; }
 .turn-buyer { background: var(--pipe-light); color: #331402; }

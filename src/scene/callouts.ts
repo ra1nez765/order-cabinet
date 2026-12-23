@@ -44,13 +44,13 @@ function placeInTurn(callouts: readonly Callout[], obstacles: readonly Obstacle[
       for (const flip of [false, true]) {
         for (const slant of [0, 60, -60, 130, -130, 190, -190]) {
           // Без наклона выноска не короче 34 px, вбок она может идти и горизонтально.
-          for (let reach = slant ? 0 : 34; reach <= 260; reach += 18) {
+          for (let reach = slant ? 0 : 34; reach <= 340; reach += 18) {
             const ax = pin[0] + slant;
             const ay = pin[1] + (down ? reach : -reach);
             const left = flip ? ax - width : ax;
             const top = down ? ay : ay - height;
             const box: Placed = { left, top, right: left + width, bottom: top + height, anchor: [ax, ay], flip, pin };
-            options.push({ cost: reach * 0.35 + Math.abs(slant) * 0.3 + outside(box, frame) * 40 + (flip ? 6 : 0) + (down ? 0 : 10), box });
+            options.push({ cost: reach * 0.25 + Math.abs(slant) * 0.45 + outside(box, frame) * 40 + (flip ? 6 : 0) + (down ? 0 : 10), box });
           }
         }
       }
@@ -89,7 +89,7 @@ function placeInTurn(callouts: readonly Callout[], obstacles: readonly Obstacle[
       if (id === own) continue;
       // Выноска не должна идти поверх чужой детали.
       const t = Math.min(1, Math.max(0, ((x - pin[0]) * lx + (y - pin[1]) * ly) / length));
-      if ((x - pin[0] - lx * t) ** 2 + (y - pin[1] - ly * t) ** 2 < radius * radius) cost += 45;
+      if ((x - pin[0] - lx * t) ** 2 + (y - pin[1] - ly * t) ** 2 < radius * radius) cost += 80;
     }
     return cost;
   }

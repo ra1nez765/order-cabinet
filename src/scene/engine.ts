@@ -4,13 +4,13 @@ import {
 } from 'three';
 import type { ItemState, Stage } from '../domain/types';
 import type { Assembly, Joint, Piece } from './assembly';
-import { ASPECT, fitCamera, FOV, frameOf, middleOf, placeOf, project, viewOf, type Camera, type Vec } from './camera';
+import { ASPECT, fitCamera, FOV, frameOf, middleOf, placeOf, project, viewOf, type Camera, type Frame, type Vec } from './camera';
 import { buildPart } from './geometry';
 import { partMaterial, printed, studioLight, type PartUniforms } from './materials';
 import { BOX } from './shapes';
 
 export interface ItemLook { id: number; state: ItemState; painted: boolean; label: string }
-export interface SceneInput { assembly: Assembly; stage: Stage; items: readonly ItemLook[] }
+export interface SceneInput { assembly: Assembly; stage: Stage; items: readonly ItemLook[]; /** Левое поле кадра, если схема уступает место тексту. */ left?: number }
 
 /** Пружина: доводит значение до цели и помнит скорость, поэтому движение можно прервать в любой момент. */
 class Spring {
@@ -415,6 +415,12 @@ export class SceneEngine {
     return this.aim(dt) || moving || this.dragging;
   }
 
+  private get frameNow(): Frame {
+    const { stage, left } = this.input!;
+    const frame = frameOf(stage);
+    return left === undefined ? frame : { ...frame, left };
+  }
+
   /** Камера всегда отъезжает ровно настолько, чтобы в кадр вошла вся схема. */
   private aim(dt: number): boolean {
     const points: [Vec, number][] = [];
@@ -429,7 +435,7 @@ export class SceneEngine {
         points.push([[x, HEIGHT + actor.lift.target, -y], radius * 1.3]);
       }
     }
-    const goal = fitCamera(points, this.azimuth.value + this.dragAzimuth.value, this.elevation.value + this.dragElevation.value, frameOf(this.input!.stage));
+    const goal = fitCamera(points, this.azimuth.value + this.dragAzimuth.value, this.elevation.value + this.dragElevation.value, this.frameNow);
     const ease = this.eye ? 1 - Math.exp(-dt * 9) : 1;
     const before = this.eye?.position ?? goal.position;
     // Ракурс меняется пружинами, поэтому сглаживаем только отъезд: расстояние и центр кадра.
