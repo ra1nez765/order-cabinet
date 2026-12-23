@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import data from './data/order.json';
+import { useEffect, useState } from 'react';
+import { ORDERS, type OrderKey } from './data/orders';
 import { DemoBar } from './components/DemoBar';
 import { InvoicePanel } from './components/InvoicePanel';
 import { ItemsTable } from './components/ItemsTable';
@@ -7,44 +7,50 @@ import { PayerDetails } from './components/PayerDetails';
 import { StatusHeader } from './components/StatusHeader';
 import { buildOrderView, stageFromOrder } from './domain/order';
 import { canMove } from './domain/stages';
-import type { Order, Stage } from './domain/types';
-import { useStage } from './useStage';
+import type { Stage } from './domain/types';
+import { useAddress } from './useAddress';
 
-const order: Order = data;
-const initialStage = stageFromOrder(order);
+const defaultStage = (key: OrderKey): Stage => stageFromOrder(ORDERS[key].order);
 
 export function App() {
-  const [stage, setStage] = useStage(initialStage);
+  const [{ order: orderKey, stage }, go] = useAddress(defaultStage);
+  const { order } = ORDERS[orderKey];
   /** Последнее решение покупателя. Показываем его только в том состоянии, куда оно привело. */
   const [decision, setDecision] = useState<{ stage: Stage; text: string } | null>(null);
   const view = buildOrderView(order, stage);
 
   /** При открытии всё видно сразу. Движение появляется с первой смены состояния. */
-  const [openedAt] = useState(stage);
+  const place = `${orderKey} ${stage}`;
+  const [openedAt] = useState(place);
   const [moved, setMoved] = useState(false);
-  if (!moved && stage !== openedAt) setMoved(true);
+  if (!moved && place !== openedAt) setMoved(true);
 
-  /** Проверяющий может открыть любое состояние. */
-  const preview = (next: Stage) => {
+  useEffect(() => {
+    document.title = `Заявка № ${order.number} · Кабинет покупателя`;
+  }, [order.number]);
+
+  /** Проверяющий может открыть любое состояние и другую заявку. */
+  const preview = (change: { stage?: Stage; order?: OrderKey }) => {
     setDecision(null);
-    setStage(next);
+    go(change);
   };
 
   /** Покупатель двигает заявку только по разрешённым переходам. */
   const decide = (next: Stage, text: string) => {
     if (!canMove(stage, next)) return;
     setDecision({ stage: next, text });
-    setStage(next);
+    go({ stage: next });
   };
 
   return (
     <>
-      <DemoBar stage={stage} onChange={preview} />
+      <DemoBar stage={stage} order={orderKey} onChange={preview} />
       <main className={moved ? 'is-live' : undefined}>
         <StatusHeader
           orderNumber={order.number}
           company={order.payer.name}
           view={view}
+          stills={orderKey === 'task'}
           notice={decision?.stage === stage ? decision.text : null}
           onDecide={decide}
         />

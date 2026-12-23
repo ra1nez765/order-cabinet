@@ -1,14 +1,22 @@
-import type { CSSProperties } from 'react';
-import { ASPECT, picture, spriteOf } from '../scene/layout';
+import type { MouseEvent } from 'react';
+import type { ItemView } from '../domain/types';
+import { MAX_PIECES } from '../scene/assembly';
+import { readPart } from '../scene/catalog';
+import { showPart } from '../scene/flight';
+import { partPicture } from '../scene/pictures';
 
-/** Картинка детали в списке. Название стоит рядом, поэтому для программ чтения с экрана она скрыта. */
-export function PartPicture({ id, blank }: { id: number; blank: boolean }) {
-  const sprite = spriteOf(id);
-  if (!sprite) return <span className="thumb" aria-hidden="true" />;
-  const [, , width, height] = sprite.box;
+/** Вид детали в списке. Нажатие показывает её место на схеме. */
+export function PartPicture({ item, index, blank }: { item: ItemView; index: number; blank: boolean }) {
+  const image = <img src={partPicture(readPart(item.id, item.clientName), blank)} alt="" decoding="async" />;
+  if (index >= MAX_PIECES) return <span className="thumb" aria-hidden="true">{image}</span>;
   return (
-    <span className="thumb" aria-hidden="true" style={{ '--ratio': (width * ASPECT) / height } as CSSProperties}>
-      <img src={picture(blank ? 'blank' : 'part', id)} alt="" decoding="async" />
-    </span>
+    <button
+      type="button"
+      className="thumb"
+      aria-label={`Показать на схеме позицию ${item.id}`}
+      onClick={(event: MouseEvent<HTMLButtonElement>) => showPart(item.id, event.currentTarget.querySelector('img'))}
+    >
+      {image}
+    </button>
   );
 }

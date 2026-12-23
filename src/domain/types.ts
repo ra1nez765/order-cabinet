@@ -20,7 +20,8 @@ export interface Order {
   currency: string;
   totalKopecks: number;
   payer: { name: string; inn: string; kpp: string; address: string; email: string; note: string };
-  invoice: { number: string; filename: string; note: string };
+  /** filename: null, если документ ещё не приложен. */
+  invoice: { number: string; filename: string | null; note: string };
   items: OrderItem[];
 }
 

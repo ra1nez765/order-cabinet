@@ -18,11 +18,10 @@ const csp: Plugin = {
   ],
 };
 
-/** Шрифты и детали первого экрана браузер начинает качать сразу, не дожидаясь скрипта. */
+/** Шрифты и кадр схемы первого экрана браузер начинает качать сразу, не дожидаясь скрипта. */
 const FIRST_SCREEN = [
   /sofia-sans(-extra-condensed)?-(cyrillic|latin)-wght-normal-.+\.woff2$/,
-  /\/(part|shadow)-\d+-.+\.webp$/,
-  /\/blank-10-.+\.webp$/,
+  /\/matching-.+\.webp$/,
 ];
 const preload: Plugin = {
   name: 'preload',

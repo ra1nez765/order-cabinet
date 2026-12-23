@@ -9,11 +9,13 @@ interface Props {
   orderNumber: string;
   company: string;
   view: OrderView;
+  /** Есть ли готовые кадры схемы: они видны, пока загружается трёхмерная сцена. */
+  stills?: boolean;
   notice: string | null;
   onDecide: (next: Stage, notice: string) => void;
 }
 
-export function StatusHeader({ orderNumber, company, view, notice, onDecide }: Props) {
+export function StatusHeader({ orderNumber, company, view, stills = false, notice, onDecide }: Props) {
   const { stage, pricedCount, total } = view;
   const text = stageText(view);
   const missing = view.items.filter((item) => !item.offer);
@@ -40,7 +42,7 @@ export function StatusHeader({ orderNumber, company, view, notice, onDecide }: P
       <div className="hero-inner">
         {/* После нажатия кнопки читается заголовок с пояснением: на него переходит фокус. Второй раз то же самое не объявляем. */}
         <div className="status" aria-live={notice ? 'off' : 'polite'}>
-          <div key={stage} className="status-text">
+          <div key={`${orderNumber} ${stage}`} className="status-text">
             <p className="order-number">Заявка № {orderNumber}</p>
             {notice && (
               <p className="notice" id="notice">
@@ -55,7 +57,7 @@ export function StatusHeader({ orderNumber, company, view, notice, onDecide }: P
           </div>
         </div>
 
-        <Scene view={view} />
+        <Scene view={view} stills={stills} />
 
         <div className="decide" key={stage}>
           {stage === 'matching' && missing.length > 0 && total !== null && (

@@ -34,11 +34,11 @@ export function InvoicePanel({ order, view }: Props) {
         </p>
         <p>{payment.text}</p>
       </div>
-      {view.payment !== 'none' && (
+      {view.payment !== 'none' && order.invoice.filename && (
         <div className="document">
           <a href={`./${order.invoice.filename}`} download={`Счёт ${order.invoice.number}.pdf`}>
             <span className="paper" aria-hidden="true">
-              <img src={invoicePage} alt="" />
+              <img src={invoicePage} alt="" decoding="sync" />
               {view.payment === 'paid' && <span className="stamp">Оплачен</span>}
             </span>
             <span className={view.payment === 'due' ? 'button button-primary' : 'button'}>
@@ -46,6 +46,11 @@ export function InvoicePanel({ order, view }: Props) {
             </span>
           </a>
           <p className="invoice-note">№ {order.invoice.number}. Учебный документ: банковских реквизитов в нём нет.</p>
+        </div>
+      )}
+      {view.payment !== 'none' && !order.invoice.filename && (
+        <div className="document document-missing">
+          <p>Это проверочная заявка, счёта к ней нет. Учебный PDF приложен к заявке из задания.</p>
         </div>
       )}
     </section>

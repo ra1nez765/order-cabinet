@@ -19,6 +19,14 @@ describe('страница целиком', () => {
     return plain(renderToString(<App />));
   };
 
+  it('другая заявка открывается по ссылке и не показывает чужой счёт', () => {
+    const text = page('?order=long&state=payment');
+    expect(text).toContain('Заявка № 853957');
+    expect(text).toContain('Труба ПВХ для наружной канализации DN160 SN4, 3000 мм');
+    expect(text).not.toContain('Скачать счёт');
+    expect(page('?order=nope')).toContain('Заявка № 853933');
+  });
+
   it('без адреса открывается подбор, неизвестное состояние не ломает страницу', () => {
     expect(page('')).toContain('Подобрали 9 позиций из 10');
     expect(page('?state=<script>')).toContain('Подобрали 9 позиций из 10');
@@ -54,7 +62,8 @@ describe('другие заявки', () => {
   const orders: Record<string, Order> = {
     'пустая': { ...(data as Order), items: [] },
     'без предложений': change(() => ({ supplierName: null, unitPriceKopecks: null })),
-    'незнакомые позиции': change((item) => ({ id: item.id + 100 })),
+    'незнакомые товары': change((item) => ({ id: item.id + 100, clientName: `Хомут № ${item.id}` })),
+    'сорок позиций': { ...(data as Order), items: Array.from({ length: 40 }, (_, i) => ({ ...(data as Order).items[i % 10], id: i + 1 })) },
     'разметка в названии': change(() => ({ clientName: '<img src=x onerror=alert(1)>' })),
   };
 

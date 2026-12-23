@@ -1,19 +1,17 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { formatMoney, keepUnits } from '../domain/format';
 import type { ItemView, OrderView } from '../domain/types';
-import { LAYERS, ORDER, picture, pinOf, place, spriteOf, zoomOf } from '../scene/layout';
-import { showRow } from '../scene/showRow';
+import { assemble, spineOf } from '../scene/assembly';
+import { fitCamera, middleOf, outline, placeOf, project, viewOf } from '../scene/camera';
+import { placeCallouts, type Box, type Placed } from '../scene/callouts';
+import { markOf, readPart } from '../scene/catalog';
+import type { SceneEngine } from '../scene/engine';
+import { showRow } from '../scene/flight';
+import { connectScene } from '../scene/link';
+import { partPicture, stillOf } from '../scene/pictures';
 
-const NO_OFFER_YET = ['queued', 'searching', 'unavailable', 'excluded'];
-
-const percent = ([left, top, width, height]: number[]): CSSProperties => ({
-  left: `${left}%`,
-  top: `${top}%`,
-  width: `${width}%`,
-  height: `${height}%`,
-});
-
-const polygon = (points: number[][]): string => points.map(([x, y]) => `${x}% ${y}%`).join(',');
+const FLOOR_HEIGHT = 0.1;
+const MAX_NOTES = 3;
 
 /** Что подписать прямо на схеме: чего не хватает, что уточнить и что ещё едет. */
 function noteOf(item: ItemView): { text: string; quiet: boolean } | null {
@@ -30,129 +28,341 @@ function noteOf(item: ItemView): { text: string; quiet: boolean } | null {
   }
 }
 
+const rank = ({ item, note }: { item: ItemView; note: { quiet: boolean } }) => (note.quiet ? 2 : item.offer ? 1 : 0);
+
 /**
- * Заявка в виде трубопровода: одна деталь на позицию. Пока идёт подбор, детали лежат порознь,
- * после оплаты линия собирается. Деталь без предложения остаётся белой заготовкой.
+ * Заявка в виде трубопровода. Детали, их размеры и порядок сборки выводятся из названий, поэтому схема
+ * строится для любого списка. Пока идёт подбор, детали лежат порознь, после оплаты линия собирается.
  */
-export function Scene({ view }: { view: OrderView }) {
-  const { stage } = view;
-  const [arrived, setArrived] = useState(false);
+export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
+  const { stage, items } = view;
+  const wrap = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const engine = useRef<SceneEngine | null>(null);
+  const tip = useRef<HTMLParagraphElement>(null);
+  const pins = useRef(new Map<number, SVGGElement>());
+  const labels = useRef(new Map<number, HTMLLIElement>());
+  const placed = useRef(new Map<number, Placed>());
+  /** Ширина сцены: читать её у страницы на каждом кадре дорого. */
+  const span = useRef(0);
+  const [ready, setReady] = useState(false);
+  /** Браузер не смог запустить трёхмерную сцену: тогда схема складывается из готовых картинок. */
+  const [failed, setFailed] = useState(false);
   const [pointed, setPointed] = useState<number | null>(null);
 
-  // В первом кадре детали уже видны и чуть раздвинуты, дальше их ведут обычные CSS-переходы.
-  useEffect(() => {
-    let inner = 0;
-    const outer = requestAnimationFrame(() => {
-      inner = requestAnimationFrame(() => setArrived(true));
+  const excluded = items.filter((item) => item.state === 'excluded').map((item) => item.id).join();
+  const names = JSON.stringify(items.map((item) => [item.id, item.clientName]));
+  const assembly = useMemo(() => {
+    const aside = new Set(excluded.split(',').filter(Boolean).map(Number));
+    return assemble((JSON.parse(names) as [number, string][]).map(([id, name]) => readPart(id, name)), aside);
+  }, [names, excluded]);
+
+  /** Кадр в покое. По нему расставлены подписи, и он же показан, пока трёхмерная сцена не загрузилась. */
+  const rest = useMemo(() => {
+    const stateOf = (id: number) => items.find((item) => item.id === id)!.state;
+    const { azimuth, elevation } = viewOf(stage);
+    const camera = fitCamera(outline(assembly, stage, stateOf, FLOOR_HEIGHT), azimuth, elevation);
+    const dots = assembly.pieces.flatMap((piece) => {
+      const place = placeOf(piece, stage, stateOf(piece.id));
+      const at = (x: number, y: number, h = 0) => project(camera, [x - piece.x + place.x, FLOOR_HEIGHT + place.lift + h, -(y - piece.y + place.y)]);
+      return spineOf(piece).map(([x, y, radius]) => {
+        const [px, py] = at(x, y);
+        return { id: piece.id, x: px, y: py, radius: Math.abs(at(x, y, radius * 1.25)[1] - py) };
+      });
     });
-    return () => {
-      cancelAnimationFrame(outer);
-      cancelAnimationFrame(inner);
-    };
-  }, []);
+    const middles = new Map(
+      assembly.pieces.map((piece) => {
+        const place = placeOf(piece, stage, stateOf(piece.id));
+        const [x, y] = middleOf(piece);
+        return [piece.id, project(camera, [x - piece.x + place.x, FLOOR_HEIGHT + place.lift, -(y - piece.y + place.y)])] as const;
+      }),
+    );
+    return { dots, middles };
+    // Состояния позиций целиком определяются заявкой и её состоянием.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assembly, stage]);
+  const latest = useRef({ rest, pointed });
+  latest.current = { rest, pointed };
 
-  // Ещё не показанные цветные детали распаковываем заранее, иначе первый переход к подбору дёрнется.
-  const art = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    art.current?.querySelectorAll('img').forEach((image) => image.decode().catch(() => {}));
-  }, []);
-
-  const parts = ORDER.flatMap((id, order) => {
-    const item = view.items.find((candidate) => candidate.id === id);
-    const sprite = spriteOf(id);
-    if (!item || !sprite) return [];
-    const [x, y] = place(id, stage, item.state, arrived ? 0 : 0.3);
-    return [{ id, item, sprite, x, y, order }];
-  });
-
-  const notes = view.items
+  const notes = items
     .flatMap((item) => {
       const note = noteOf(item);
-      return note ? [{ item, note, part: parts.find((part) => part.id === item.id) }] : [];
+      return note ? [{ item, note }] : [];
     })
-    .sort((a, b) => Number(a.item.offer !== null) - Number(b.item.offer !== null));
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, MAX_NOTES);
+  const noteIds = notes.map(({ item }) => item.id).join();
 
-  const layers = LAYERS.flatMap(({ id, front }) => {
-    const part = parts.find((candidate) => candidate.id === id);
-    return part && (!front || part.sprite.mouth) ? [{ ...part, front }] : [];
-  });
+  /** Двигает выноски и подсказку вслед за деталями. Вызывается движком на каждом кадре, мимо React. */
+  const follow = useRef(() => {});
+  follow.current = () => {
+    const [width, height] = [span.current, span.current / 1.845];
+    for (const [id, group] of pins.current) {
+      const spot = engine.current?.spot(id) ?? latest.current.rest.middles.get(id);
+      const label = placed.current.get(id);
+      if (!spot || !label) continue;
+      const [x, y] = [spot[0] * width, spot[1] * height];
+      group.firstElementChild!.setAttribute('transform', `translate(${x} ${y})`);
+      const line = group.lastElementChild!;
+      line.setAttribute('x1', String(x));
+      line.setAttribute('y1', String(y));
+      line.setAttribute('x2', String(label.anchor[0]));
+      line.setAttribute('y2', String(label.anchor[1]));
+    }
+    const id = latest.current.pointed;
+    const extent = id === null ? null : engine.current?.extent(id);
+    if (tip.current && extent) {
+      const x = Math.min(width - 130, Math.max(130, ((extent.left + extent.right) / 2) * width));
+      tip.current.style.transform = `translate(${x}px, ${extent.top * height}px) translate(-50%, calc(-100% - 14px))`;
+    }
+  };
 
-  const active = parts.find((part) => part.id === pointed);
+  /** Подписи измеряем после вёрстки: длина названия заранее неизвестна. */
+  useLayoutEffect(() => {
+    const box = wrap.current;
+    if (!box) return;
+    const layout = () => {
+      // На узком экране подписи стоят списком под схемой, расставлять их не нужно.
+      if (window.matchMedia('(max-width: 1180px)').matches) return;
+      const [width, height] = [span.current, span.current / 1.845];
+      const origin = box.getBoundingClientRect();
+      const texts = [...document.querySelectorAll('.status-text > *, .decide > *')].map((element): Box => {
+        const { left, top, right, bottom } = element.getBoundingClientRect();
+        return { left: left - origin.left, top: top - origin.top, right: right - origin.left, bottom: bottom - origin.top };
+      });
+      const list = [...labels.current].filter(([id]) => rest.middles.has(id));
+      const spots = placeCallouts(
+        list.map(([id, element]) => {
+          const [x, y] = rest.middles.get(id)!;
+          return { pin: [x * width, y * height], width: element.offsetWidth, height: element.offsetHeight, own: id };
+        }),
+        rest.dots.map((dot) => ({ id: dot.id, x: dot.x * width, y: dot.y * height, radius: dot.radius * height })),
+        { left: 0, top: 0, right: width, bottom: height - 26 },
+        texts,
+      );
+      placed.current = new Map(list.map(([id], i) => [id, spots[i]]));
+      list.forEach(([, element], i) => {
+        element.style.setProperty('--left', `${spots[i].left}px`);
+        element.style.setProperty('--top', `${spots[i].top}px`);
+        element.classList.toggle('is-flipped', spots[i].flip);
+      });
+      follow.current();
+    };
+    span.current = box.clientWidth;
+    layout();
+    const observer = new ResizeObserver(() => {
+      if (span.current === box.clientWidth) return;
+      span.current = box.clientWidth;
+      layout();
+    });
+    observer.observe(box);
+    if (document.fonts?.status === 'loading') document.fonts.ready.then(layout);
+    return () => observer.disconnect();
+  }, [rest, noteIds]);
+
+  const input = {
+    assembly,
+    stage,
+    items: items.map((item) => ({ id: item.id, state: item.state, painted: item.offer !== null, label: markOf(item.offer?.name ?? item.clientName) })),
+  };
+  const shown = useRef(input);
+  shown.current = input;
+
+  /** Трёхмерная сцена грузится отдельно и после первого кадра: текст и готовая картинка её не ждут. */
+  useEffect(() => {
+    const element = canvas.current;
+    const box = wrap.current;
+    if (!element || !box) return;
+    let gone = false;
+    const cleanup: (() => void)[] = [];
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const start = async () => {
+      const [{ SceneEngine }] = await Promise.all([import('../scene/engine'), document.fonts?.load("650 60px 'Sofia Sans Variable'", 'ПВХ DN110 SN4')]);
+      if (gone) return;
+      const live = new SceneEngine(element, { calm });
+      engine.current = live;
+      cleanup.push(() => {
+        engine.current = null;
+        live.dispose();
+      });
+      live.onFrame = () => follow.current();
+      live.arriving = !stills;
+      const resize = () => live.resize(box.clientWidth, box.clientWidth / 1.845, Math.min(2, window.devicePixelRatio));
+      resize();
+      const size = new ResizeObserver(resize);
+      size.observe(box);
+      const sight = new IntersectionObserver(([entry]) => live.setVisible(entry.isIntersecting));
+      sight.observe(box);
+      const lost = () => setReady(false);
+      const restored = () => setReady(true);
+      element.addEventListener('webglcontextlost', lost);
+      element.addEventListener('webglcontextrestored', restored);
+      cleanup.push(() => {
+        size.disconnect();
+        sight.disconnect();
+        element.removeEventListener('webglcontextlost', lost);
+        element.removeEventListener('webglcontextrestored', restored);
+      });
+      live.show(shown.current);
+      setReady(true);
+      if (stills) live.greet();
+    };
+
+    const timer = window.setTimeout(() => start().catch(() => !gone && setFailed(true)), 60);
+    return () => {
+      gone = true;
+      window.clearTimeout(timer);
+      cleanup.reverse().forEach((stop) => stop());
+    };
+    // Движок создаётся один раз, новые данные приходят через show.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (engine.current && ready) engine.current.show(shown.current);
+    setPointed(null);
+  }, [assembly, stage, names, ready]);
+
+  useEffect(() => {
+    engine.current?.point(pointed);
+    follow.current();
+  }, [pointed]);
+
+  useEffect(
+    () =>
+      connectScene({
+        boxOf: (id) => {
+          const box = wrap.current?.getBoundingClientRect();
+          const extent = engine.current?.extent(id);
+          if (!box || !extent) return null;
+          const height = box.width / 1.845;
+          return { left: box.left + extent.left * box.width, right: box.left + extent.right * box.width, top: box.top + extent.top * height, bottom: box.top + extent.bottom * height };
+        },
+        hide: (id, hidden) => engine.current?.hide(id, hidden),
+        flash: (id) => engine.current?.bounce(id),
+      }),
+    [],
+  );
+
+  /** Подписи расставлены под исходный ракурс, поэтому на время поворота гаснут. */
+  const turning = (on: boolean) => wrap.current?.parentElement?.classList.toggle('is-turning', on);
+  const press = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const onPointerDown = (event: PointerEvent) => {
+    if (event.button !== 0) return;
+    press.current = { x: event.clientX, y: event.clientY, moved: false };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const onPointerMove = (event: PointerEvent) => {
+    const live = engine.current;
+    if (!live) return;
+    const from = press.current;
+    if (from) {
+      const [dx, dy] = [event.clientX - from.x, event.clientY - from.y];
+      if (!from.moved && Math.hypot(dx, dy) < 6) return;
+      from.moved = true;
+      turning(true);
+      setPointed(null);
+      live.drag(dx, event.pointerType === 'mouse' ? dy : 0);
+      press.current = { x: event.clientX, y: event.clientY, moved: true };
+      return;
+    }
+    if (event.pointerType !== 'mouse') return;
+    const box = event.currentTarget.getBoundingClientRect();
+    live.lean(((event.clientX - box.left) / box.width) * 2 - 1, ((event.clientY - box.top) / box.height) * 2 - 1);
+    setPointed(live.pick(event.clientX, event.clientY));
+  };
+  const onPointerUp = (event: PointerEvent) => {
+    const live = engine.current;
+    const from = press.current;
+    press.current = null;
+    if (!live || !from) return;
+    if (from.moved) return onPointerCancel();
+    const id = live.pick(event.clientX, event.clientY);
+    if (id !== null) showRow(id);
+  };
+  const onPointerLeave = () => {
+    if (press.current) return;
+    setPointed(null);
+    engine.current?.lean(0, 0);
+  };
+  function onPointerCancel() {
+    press.current = null;
+    turning(false);
+    engine.current?.release();
+  }
+
+  const active = pointed === null ? undefined : items.find((item) => item.id === pointed);
+  const still = stills ? stillOf(stage) : null;
 
   return (
-    <div className={`scene-wrap scene-${stage}`}>
-      <div className="scene" style={{ '--zoom': zoomOf(stage) } as CSSProperties}>
-        <div className="scene-art" aria-hidden="true" ref={art}>
-          {parts.map(({ id, item, sprite, x, y, order }) => (
-            <img
-              key={id}
-              className={`shadow is-${item.state}`}
-              src={picture('shadow', id)}
-              alt=""
-              style={{ ...percent(sprite.shadow), '--x': x, '--y': y, '--order': order } as CSSProperties}
-            />
-          ))}
-          {layers.map(({ id, item, sprite, x, y, order, front }) => (
-            <div
-              key={`${id}${front ? '-front' : ''}`}
-              className={`part is-${item.state}${NO_OFFER_YET.includes(item.state) ? ' is-blank' : ''}${id === pointed ? ' is-pointed' : ''}${front ? ' is-front' : ''}`}
-              style={
-                {
-                  ...percent(sprite.box),
-                  clipPath: front ? `polygon(evenodd, 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, ${polygon([...sprite.mouth!, sprite.mouth![0]])}, 0% 0%)` : undefined,
-                  '--x': x,
-                  '--y': y,
-                  '--order': order,
-                } as CSSProperties
-              }
-            >
-              <img className="part-blank" src={picture('blank', id)} alt="" />
-              <img className="part-color" src={picture('part', id)} alt="" />
-              {!front && (
-                <span
-                  className="part-hit"
-                  style={{ clipPath: `polygon(${polygon(sprite.outline)})` }}
-                  onPointerEnter={(event) => event.pointerType === 'mouse' && setPointed(id)}
-                  onPointerLeave={() => setPointed(null)}
-                  onClick={() => showRow(id)}
+    <div className="scene-wrap" id="scene">
+      <div className={`scene${ready ? ' is-ready' : ''}`}>
+        <div className="scene-stage" ref={wrap} aria-hidden="true">
+          {still && <img className="scene-still" src={still} alt="" decoding="sync" />}
+          {!still && failed &&
+            assembly.pieces.map((piece) => {
+              const dots = rest.dots.filter((dot) => dot.id === piece.id);
+              const left = Math.min(...dots.map((dot) => dot.x - dot.radius / 1.845));
+              const right = Math.max(...dots.map((dot) => dot.x + dot.radius / 1.845));
+              const top = Math.min(...dots.map((dot) => dot.y - dot.radius));
+              const bottom = Math.max(...dots.map((dot) => dot.y + dot.radius));
+              const item = items.find((candidate) => candidate.id === piece.id)!;
+              // Стояк снят лёжа, поэтому картинку поворачиваем раструбом к зрителю.
+              const upright = piece.part.kind === 'pipe' && Math.abs(Math.sin(piece.heading)) > 0.9;
+              const turn = upright ? `rotate(94deg) scale(${(bottom - top) / (right - left) / 1.845})` : undefined;
+              return (
+                <img
+                  key={piece.id}
+                  className="scene-part"
+                  src={partPicture(piece.part, item.offer === null)}
+                  alt=""
+                  style={{ left: `${left * 100}%`, top: `${top * 100}%`, width: `${(right - left) * 100}%`, height: `${(bottom - top) * 100}%`, transform: turn }}
                 />
-              )}
-            </div>
-          ))}
+              );
+            })}
+          <canvas
+            ref={canvas}
+            className={active ? 'is-pointing' : undefined}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerLeave={onPointerLeave}
+            onPointerCancel={onPointerCancel}
+          />
+          <svg className="leaders" key={`${names} ${stage}`}>
+            {notes.map(({ item, note }) => (
+              <g
+                key={item.id}
+                className={note.quiet ? 'is-quiet' : undefined}
+                ref={(element) => {
+                  if (element) pins.current.set(item.id, element);
+                  return () => void pins.current.delete(item.id);
+                }}
+              >
+                <circle r="5" />
+                <line />
+              </g>
+            ))}
+          </svg>
           {active && (
-            <p
-              className="tip"
-              style={
-                {
-                  left: `${active.sprite.box[0] + active.sprite.box[2] / 2}%`,
-                  top: `${active.sprite.box[1]}%`,
-                  '--x': active.x,
-                  '--y': active.y,
-                } as CSSProperties
-              }
-            >
-              <b>{keepUnits(active.item.clientName)}</b>
-              {active.item.quantity}&nbsp;{active.item.unit}
-              {active.item.offer && <> на {formatMoney(active.item.offer.lineTotal)}</>}
+            <p className="tip" ref={tip}>
+              <b>{keepUnits(active.clientName)}</b>
+              {active.quantity}&nbsp;{active.unit}
+              {active.offer && <> на {formatMoney(active.offer.lineTotal)}</>}
             </p>
           )}
         </div>
         {notes.length > 0 && (
-          <ul className="notes" aria-label="Позиции, на которые стоит посмотреть" key={stage}>
-            {notes.map(({ item, note, part }) => (
+          <ul className="notes" aria-label="Позиции, на которые стоит посмотреть" key={`${names} ${stage}`}>
+            {notes.map(({ item, note }) => (
               <li
                 key={item.id}
-                className={`note${part ? ` note-${item.id}` : ''}${note.quiet ? ' is-quiet' : ''}`}
-                style={
-                  part &&
-                  ({
-                    '--left': part.sprite.box[0] + (part.sprite.box[2] * pinOf(item.id)[0]) / 100,
-                    '--top': part.sprite.box[1] + (part.sprite.box[3] * pinOf(item.id)[1]) / 100,
-                    '--x': part.x,
-                    '--y': part.y,
-                    '--order': part.order,
-                  } as CSSProperties)
-                }
+                className={`note${note.quiet ? ' is-quiet' : ''}`}
+                ref={(element) => {
+                  if (element) labels.current.set(item.id, element);
+                  return () => void labels.current.delete(item.id);
+                }}
               >
                 <button type="button" onClick={() => showRow(item.id)}>
                   <b>
@@ -165,6 +375,10 @@ export function Scene({ view }: { view: OrderView }) {
             ))}
           </ul>
         )}
+        <p className="scene-hint">
+          {ready && <>Схему можно повернуть. Нажмите на деталь, чтобы найти её в&nbsp;списке.</>}
+          {assembly.hidden > 0 && <> На схеме первые {assembly.pieces.length}&nbsp;позиций, остальные в&nbsp;списке.</>}
+        </p>
       </div>
     </div>
   );

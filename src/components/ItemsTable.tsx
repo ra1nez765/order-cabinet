@@ -25,14 +25,14 @@ const NO_OFFER: Partial<Record<ItemState, string>> = {
 
 const quantityOf = (item: ItemView) => `${item.quantity}\u00a0${item.unit}`;
 
-function Row({ item, offerLabel }: { item: ItemView; offerLabel: string }) {
+function Row({ item, index, offerLabel }: { item: ItemView; index: number; offerLabel: string }) {
   const { offer } = item;
   const waitsForShipping = ['matched', 'assembling', 'packed'].includes(item.state);
   return (
     <tr role="row" id={`item-${item.id}`} tabIndex={-1} className={`row row-${item.state}`}>
       <td role="cell" className="cell-id">{item.id}</td>
       <td role="cell" className="cell-picture">
-        <PartPicture id={item.id} blank={!offer} />
+        <PartPicture item={item} index={index} blank={!offer} />
       </td>
       <td role="cell" className="cell-client">
         <span className="cell-label">Вы просили: </span>
@@ -72,10 +72,10 @@ function Row({ item, offerLabel }: { item: ItemView; offerLabel: string }) {
 function RequestList({ items }: { items: ItemView[] }) {
   return (
     <ol className="request">
-      {items.map((item) => (
+      {items.map((item, index) => (
         <li key={item.id} id={`item-${item.id}`} tabIndex={-1} className="request-row">
           <span className="request-id">{item.id}</span>
-          <PartPicture id={item.id} blank />
+          <PartPicture item={item} index={index} blank />
           <span>{keepUnits(item.clientName)}</span>
           <span className="request-qty">{quantityOf(item)}</span>
         </li>
@@ -117,8 +117,8 @@ export function ItemsTable({ view }: { view: OrderView }) {
           </tr>
         </thead>
         <tbody role="rowgroup">
-          {view.items.map((item) => (
-            <Row key={item.id} item={item} offerLabel={offerLabel} />
+          {view.items.map((item, index) => (
+            <Row key={item.id} item={item} index={index} offerLabel={offerLabel} />
           ))}
         </tbody>
       </table>
