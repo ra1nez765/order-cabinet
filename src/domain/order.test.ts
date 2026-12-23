@@ -79,7 +79,7 @@ describe('отгрузка', () => {
   it('первой партией уезжают 7 позиций с коротким сроком', () => {
     const { items } = view('shipping');
     expect(items.filter((item) => item.state === 'shipped')).toHaveLength(7);
-    expect(items.filter((item) => item.state === 'assembling').map((item) => item.id)).toEqual([8, 9]);
+    expect(items.filter((item) => item.state === 'packed').map((item) => item.id)).toEqual([8, 9]);
   });
 });
 
@@ -115,7 +115,7 @@ describe('тексты для покупателя', () => {
     expect(plain(stageText(view('matching')).title)).toBe('Подобрали 9 позиций из 10');
     expect(plain(stageText(view('matching')).text)).toContain('искать последнюю');
     expect(plain(stageText(view('shipping')).title)).toBe('Отгрузили 7 позиций из 9');
-    expect(plain(stageText(view('shipping')).text)).toBe('Ещё собираем: труба DN160, 3 м и клапан обратный DN110. Срок со дня оплаты: 5–7 рабочих дней.');
+    expect(plain(stageText(view('shipping')).text)).toBe('Ждут отгрузки: труба DN160, 3 м и клапан обратный DN110. Срок со дня оплаты: 5–7 рабочих дней.');
   });
 
   it('меняются, если последнюю позицию подобрали до согласования', () => {

@@ -133,12 +133,12 @@ export function stageText({ stage, items, totalCount }: OrderView): StageText {
       return {
         title: `Отгрузили ${positionsAcc(shipped.length)} из\u00a0${offered.length}`,
         turn: 'От вас ничего не нужно',
-        text: `Ещё собираем: ${names(rest)}. Срок со дня оплаты: ${etaSummary(rest)}.`,
+        text: `Ждут отгрузки: ${names(rest)}. Срок со дня оплаты: ${etaSummary(rest)}.`,
         next: 'Отгрузим оставшееся. При получении сверьте количество со списком ниже.',
       };
     case 'completed':
       return {
-        title: `Вы получили весь заказ: ${positions(offered.length)}`,
+        title: `Вы получили заказ: ${positions(offered.length)}`,
         turn: 'Заказ выполнен',
         text: 'Счёт остаётся в кабинете, его можно скачать в любой момент.',
         next: missing.length

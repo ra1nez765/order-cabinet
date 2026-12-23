@@ -9,6 +9,7 @@ const STATE_LABEL: Record<ItemState, string> = {
   unavailable: 'Нужно решение',
   excluded: 'Не вошла в заказ',
   assembling: 'Собираем',
+  packed: 'Ждёт отгрузки',
   shipped: 'Отгружено',
   delivered: 'Получено',
 };
@@ -24,7 +25,7 @@ const quantityOf = (item: ItemView) => `${item.quantity}\u00a0${item.unit}`;
 
 function Row({ item, offerLabel }: { item: ItemView; offerLabel: string }) {
   const { offer } = item;
-  const waitsForShipping = item.state === 'matched' || item.state === 'assembling';
+  const waitsForShipping = ['matched', 'assembling', 'packed'].includes(item.state);
   return (
     <tr role="row" id={`item-${item.id}`} tabIndex={-1} className={`row row-${item.state}`}>
       <td role="cell" className="cell-id">{item.id}</td>

@@ -45,6 +45,7 @@ export type ItemState =
   | 'unavailable'
   | 'excluded'
   | 'assembling'
+  | 'packed'
   | 'shipped'
   | 'delivered';
 

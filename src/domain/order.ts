@@ -32,7 +32,7 @@ function itemState(item: OrderItem, stage: Stage, firstEta: number): ItemState {
     case 'assembling':
       return 'assembling';
     case 'shipping':
-      return etaDays(item) === firstEta ? 'shipped' : 'assembling';
+      return etaDays(item) === firstEta ? 'shipped' : 'packed';
     case 'completed':
       return 'delivered';
     default:
