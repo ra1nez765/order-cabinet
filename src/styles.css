@@ -558,7 +558,7 @@ button.thumb { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   th { position: static; }
   .items-head { margin-bottom: 8px; }
   .is-current .step-caption, .is-waiting .step-caption { color: var(--attention) !important; }
-  .pipe { border: 1px solid #7e939b; background: none; box-shadow: none; }
+  .pipe { --joint: 0px; border: 1px solid #7e939b; background: none; box-shadow: none; }
   .track li + li .pipe::before { background: #7e939b; box-shadow: none; }
   .track li.is-future .pipe::before { background: #c3d0d4; }
   .turn::before { box-shadow: none !important; }
@@ -580,7 +580,8 @@ button.thumb { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .thumb img { filter: none; }
   .cell-qty { width: 48px; }
   .cell-price { width: 58px; }
-  .cell-sum { width: 66px; }
+  .cell-sum { width: 74px; }
+  td.cell-sum:not(.unknown) { font-size: 1.625rem; white-space: nowrap; }
   .cell-state { width: 150px; padding-left: 4px; }
   .row, .invoice, .payer, .track { break-inside: avoid; }
   .pipe::before, .pipe::after, .row td { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
