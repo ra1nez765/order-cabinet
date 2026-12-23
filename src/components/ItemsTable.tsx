@@ -1,6 +1,8 @@
 import { formatEta, formatMoney, keepUnits } from '../domain/format';
+import { compareNames, type Piece } from '../domain/match';
 import { positionsAcc } from '../domain/stages';
-import type { ItemState, ItemView, OrderView } from '../domain/types';
+import type { ItemState, ItemView } from '../domain/types';
+import { MainAction, type ActionProps } from './MainAction';
 import { Money } from './Money';
 import { PartPicture } from './PartPicture';
 
@@ -23,10 +25,25 @@ const NO_OFFER: Partial<Record<ItemState, string>> = {
   excluded: 'Заказ оформлен без этой позиции, в счёт она не включена',
 };
 
+/** Общие параметры подчёркнуты в обоих названиях: видно, что «Ду110, 3 м» и «DN110, 3000 мм» одно и то же. */
+const Name = ({ pieces }: { pieces: Piece[] }) => pieces.map(({ text, same }, index) => (same ? <b key={index} className="same">{text}</b> : text));
+
 const quantityOf = (item: ItemView) => `${item.quantity}\u00a0${item.unit}`;
+
+/** «После оплаты» в таблице уже сказано в заголовке столбца, а в карточке на узком экране нужно в каждой строке. */
+function Eta({ text }: { text: string }) {
+  const [days, tail] = text.split(' после оплаты');
+  return (
+    <span className="eta">
+      {days}
+      {tail !== undefined && <span className="eta-tail">{` после\u00a0оплаты${tail}`}</span>}
+    </span>
+  );
+}
 
 function Row({ item, index, offerLabel }: { item: ItemView; index: number; offerLabel: string }) {
   const { offer } = item;
+  const names = offer && compareNames(keepUnits(item.clientName), keepUnits(offer.name));
   const waitsForShipping = ['matched', 'assembling', 'packed'].includes(item.state);
   return (
     <tr role="row" id={`item-${item.id}`} tabIndex={-1} className={`row row-${item.state}`}>
@@ -36,13 +53,13 @@ function Row({ item, index, offerLabel }: { item: ItemView; index: number; offer
       </td>
       <td role="cell" className="cell-client">
         <span className="cell-label">Вы просили: </span>
-        {keepUnits(item.clientName)}
+        {names ? <Name pieces={names.client} /> : keepUnits(item.clientName)}
       </td>
       <td role="cell" className="cell-offer">
-        {offer ? (
+        {offer && names ? (
           <>
             <span className="cell-label">{offerLabel}: </span>
-            {keepUnits(offer.name)}{' '}
+            <Name pieces={names.offer} />{' '}
             <span className="sku">Артикул {offer.sku}</span>
             {item.hint && <span className="hint">{item.hint}</span>}
           </>
@@ -62,7 +79,7 @@ function Row({ item, index, offerLabel }: { item: ItemView; index: number; offer
           <span className="badge-id">{item.id}. </span>
           {STATE_LABEL[item.state]}
         </span>
-        {offer?.eta && waitsForShipping && <span className="eta">{formatEta(offer.eta).replace('после оплаты', 'после\u00a0оплаты')}</span>}
+        {offer?.eta && waitsForShipping && <Eta text={formatEta(offer.eta)} />}
       </td>
     </tr>
   );
@@ -84,7 +101,7 @@ function RequestList({ items }: { items: ItemView[] }) {
   );
 }
 
-export function ItemsTable({ view }: { view: OrderView }) {
+export function ItemsTable({ view, invoice, onDecide }: ActionProps) {
   if (view.total === null) {
     return (
       <section className="items" aria-labelledby="items-title">
@@ -98,38 +115,44 @@ export function ItemsTable({ view }: { view: OrderView }) {
 
   return (
     <section className="items" aria-labelledby="items-title">
-      <h2 id="items-title">Товары в заявке</h2>
-      <p className="items-note">
-        Названия у поставщика могут отличаться от ваших: Ду и DN обозначают один и тот же диаметр, НПВХ у поставщиков
-        часто пишут как ПВХ, 3&nbsp;м = 3000&nbsp;мм. Изображения условные.
-      </p>
-      <table role="table">
-        <thead role="rowgroup">
-          <tr role="row">
-            <th role="columnheader" scope="col" className="cell-id">№</th>
-            <th role="columnheader" scope="col" className="cell-picture"><span className="visually-hidden">Вид</span></th>
-            <th role="columnheader" scope="col" className="cell-client">Вы просили</th>
-            <th role="columnheader" scope="col" className="cell-offer">{offerLabel}</th>
-            <th role="columnheader" scope="col" className="cell-qty">Кол-во</th>
-            <th role="columnheader" scope="col" className="cell-price">Цена</th>
-            <th role="columnheader" scope="col" className="cell-sum">Сумма</th>
-            <th role="columnheader" scope="col" className="cell-state">Статус и отгрузка</th>
-          </tr>
-        </thead>
-        <tbody role="rowgroup">
-          {view.items.map((item, index) => (
-            <Row key={item.id} item={item} index={index} offerLabel={offerLabel} />
-          ))}
-        </tbody>
-      </table>
-      <p className="items-total">
-        <span>
-          {view.totalMayChange ? 'Предварительно' : 'Итого'} за {positionsAcc(view.pricedCount)}
-        </span>
-        <b>
-          <Money kopecks={view.total} />
-        </b>
-      </p>
+      <div className="items-head">
+        <h2 id="items-title">Товары в заявке</h2>
+        <p className="items-note">
+          Названия у поставщика могут отличаться от ваших, поэтому общие параметры <b className="same">подчёркнуты</b>. Ду и DN
+          обозначают один и тот же диаметр, НПВХ часто пишут как ПВХ, 3&nbsp;м = 3000&nbsp;мм. Изображения условные.
+        </p>
+      </div>
+      <div className="sheet">
+        <table role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col" className="cell-id">№</th>
+              <th role="columnheader" scope="col" className="cell-picture"><span className="visually-hidden">Вид</span></th>
+              <th role="columnheader" scope="col" className="cell-client">Вы просили</th>
+              <th role="columnheader" scope="col" className="cell-offer">{offerLabel}</th>
+              <th role="columnheader" scope="col" className="cell-qty">Кол-во</th>
+              <th role="columnheader" scope="col" className="cell-price">Цена</th>
+              <th role="columnheader" scope="col" className="cell-sum">Сумма</th>
+              <th role="columnheader" scope="col" className="cell-state">Отгрузка после оплаты</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            {view.items.map((item, index) => (
+              <Row key={item.id} item={item} index={index} offerLabel={offerLabel} />
+            ))}
+          </tbody>
+        </table>
+        {/* На широком экране строка итога прижата к низу окна, пока покупатель читает список */}
+        <div className="items-total">
+          <p>
+            {view.totalMayChange ? 'Предварительно' : 'Итого'} за {positionsAcc(view.pricedCount)}
+          </p>
+          <b>
+            <Money kopecks={view.total} />
+          </b>
+          <MainAction view={view} invoice={invoice} onDecide={onDecide} />
+        </div>
+      </div>
     </section>
   );
 }

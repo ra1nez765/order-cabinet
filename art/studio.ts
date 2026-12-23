@@ -61,7 +61,7 @@ async function shoot(): Promise<Record<string, string>> {
   const second = canvas.cloneNode() as HTMLCanvasElement;
   canvas.replaceWith(second);
   const table = new SceneEngine(second, { calm: true, floor: false });
-  table.resize(WIDTH, WIDTH / ASPECT, 1);
+  table.resize(WIDTH, WIDTH / ASPECT, 2);
   NAMES.forEach((name, i) => {
     const part = readPart(i + 1, name);
     const assembly = assemble([part]);
@@ -70,7 +70,7 @@ async function shoot(): Promise<Record<string, string>> {
     for (const painted of [true, false]) {
       table.show({ stage: 'matching', assembly, items: [{ id: part.id, state: 'matched', painted, label: '' }] });
       table.drawNow();
-      files[`parts/${pictureOf(part)}${painted ? '' : '-blank'}`] = trim(second, 280);
+      files[`parts/${pictureOf(part)}${painted ? '' : '-blank'}`] = trim(second, 360);
     }
   });
   table.dispose();

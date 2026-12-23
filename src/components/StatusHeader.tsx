@@ -49,6 +49,7 @@ export function StatusHeader({ orderNumber, company, view, notice, invoice, onDe
             <p className="order-number">
               <span>Заявка № {orderNumber}</span>
             </p>
+            <p className={STAGE_INFO[stage].buyerTurn ? 'turn turn-buyer' : 'turn'}>{text.turn}</p>
             {notice && (
               <p className="notice" id="notice">
                 {notice}
@@ -57,7 +58,6 @@ export function StatusHeader({ orderNumber, company, view, notice, invoice, onDe
             <h1 ref={heading} tabIndex={-1} aria-describedby={notice ? 'notice' : undefined}>
               <span>{text.title}</span>
             </h1>
-            <p className={STAGE_INFO[stage].buyerTurn ? 'turn turn-buyer' : 'turn'}>{text.turn}</p>
             <p className="lead">
               <span>{text.text}</span>
             </p>
@@ -96,7 +96,7 @@ export function StatusHeader({ orderNumber, company, view, notice, invoice, onDe
 
           {(stage === 'payment' || stage === 'completed') && (
             <div className="actions">
-              {/* На телефоне карточка со счётом ниже экрана, поэтому главное действие есть и здесь */}
+              {/* Заголовок зовёт оплатить, поэтому счёт можно скачать прямо здесь. На телефоне эта кнопка в нижней панели */}
               {invoice && (
                 <a className={`button button-pay${stage === 'completed' ? ' button-ghost' : ''}`} href={`./${invoice.filename}`} download={`Счёт ${invoice.number}.pdf`}>
                   Скачать счёт, PDF

@@ -14,6 +14,9 @@ export function PipeTrack({ view }: { view: OrderView }) {
   };
   const current = progress[stage];
 
+  /** По трубе бежит свет, пока над заказом работаем мы. Когда ждём покупателя, она спокойна. */
+  const working = (index: number) => index === step && !waiting && stage !== 'decision';
+
   const classOf = (index: number): string => {
     if (index < step) return 'is-done';
     if (index > step) return 'is-future';
@@ -42,7 +45,7 @@ export function PipeTrack({ view }: { view: OrderView }) {
           aria-current={index === step ? 'step' : undefined}
           style={{ '--fill': fillOf(index), '--step': index } as CSSProperties}
         >
-          <span className="pipe" aria-hidden="true" />
+          <span className="pipe" aria-hidden="true">{working(index) && <i className="flow" />}</span>
           <span className="step-name">{name}</span>
           <span className="step-caption">{captionOf(index)}</span>
         </li>

@@ -1,13 +1,6 @@
 import { useEffect, useState } from 'react';
-import { positionsAcc } from '../domain/stages';
-import type { Order, OrderView, Stage } from '../domain/types';
+import { MainAction, type ActionProps } from './MainAction';
 import { Money } from './Money';
-
-interface Props {
-  view: OrderView;
-  invoice: Order['invoice'];
-  onDecide: (next: Stage, notice: string) => void;
-}
 
 const LABEL = { none: '', early: 'Предварительно', due: 'К оплате', paid: 'Оплачено' } as const;
 
@@ -15,8 +8,8 @@ const LABEL = { none: '', early: 'Предварительно', due: 'К опл
  * Панель внизу экрана телефона: сумма и главное действие всегда под пальцем.
  * Когда на экране уже есть такая же кнопка, панель уезжает, чтобы не повторять её.
  */
-export function PhoneBar({ view, invoice, onDecide }: Props) {
-  const { stage, payment, total, pricedCount } = view;
+export function PhoneBar({ view, invoice, onDecide }: ActionProps) {
+  const { stage, payment, total } = view;
   const [covered, setCovered] = useState(false);
 
   useEffect(() => {
@@ -35,24 +28,14 @@ export function PhoneBar({ view, invoice, onDecide }: Props) {
 
   if (total === null || payment === 'none') return null;
   return (
-    <aside className={`phone-bar${covered ? ' is-covered' : ''}`} aria-label="Сумма и действие" inert={covered}>
-      <p>
+    <aside className={`bar${covered ? ' is-hidden' : ''}`} aria-label="Сумма и действие" inert={covered}>
+      <p className="bar-sum">
         <span>{LABEL[payment]}</span>
         <b>
           <Money kopecks={total} />
         </b>
       </p>
-      {stage === 'decision' ? (
-        <button type="button" className="button button-main" onClick={() => onDecide('payment', `Вы согласовали ${positionsAcc(pricedCount)}.`)}>
-          Оформить
-        </button>
-      ) : (
-        invoice.filename && (
-          <a className={payment === 'due' ? 'button button-main' : 'button button-ghost'} href={`./${invoice.filename}`} download={`Счёт ${invoice.number}.pdf`}>
-            {payment === 'due' ? 'Скачать счёт' : 'Счёт, PDF'}
-          </a>
-        )
-      )}
+      <MainAction view={view} invoice={invoice} onDecide={onDecide} />
     </aside>
   );
 }

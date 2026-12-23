@@ -9,7 +9,7 @@ import { buildOrderView } from './domain/order';
 import { STAGES, type Order, type Stage } from './domain/types';
 
 const plain = (html: string) =>
-  html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/[\s\u00a0\u2060]+/g, ' ');
+  html.replace(/<\/?b\b[^>]*>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/[\s\u00a0\u2060]+/g, ' ');
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -47,7 +47,7 @@ describe('другие заявки', () => {
       <>
         <StatusHeader orderNumber={order.number} company={order.payer.name} view={view} invoice={null} notice={null} onDecide={() => {}} />
         <InvoicePanel order={order} view={view} />
-        <ItemsTable view={view} />
+        <ItemsTable view={view} invoice={order.invoice} onDecide={() => {}} />
       </>,
     );
   };
