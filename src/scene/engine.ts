@@ -177,7 +177,11 @@ export class SceneEngine {
       kept.add(piece.id);
       const old = this.actors.get(piece.id);
       const same = old && !old.leaving && JSON.stringify(old.piece.part) === JSON.stringify(piece.part);
-      if (old && !same) this.remove(piece.id);
+      if (old && !same) {
+        // На этом номере теперь другой товар: прежняя деталь уходит сама, под служебным номером.
+        this.actors.delete(piece.id);
+        this.actors.set(--this.lastGone, old);
+      }
       const actor = same ? old : this.create(piece, look);
       const wasTogether = previous && placeOf(actor.piece, previous.stage, look.state);
       if (actor.label !== look.label || actor.piece.heading !== piece.heading) this.relabel(actor, piece, look.label);
@@ -250,6 +254,7 @@ export class SceneEngine {
     this.wake();
   }
 
+  private lastGone = 0;
   /** Заявку открыли без готового кадра под сценой: детали ложатся на пол по одной. */
   arriving = false;
 
