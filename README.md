@@ -125,7 +125,7 @@ npm run preview
 2. В настройках репозитория откройте Settings, затем Pages.
 3. В разделе Build and deployment выберите источник GitHub Actions.
 4. Сделайте push в `main` или запустите workflow вручную на вкладке Actions (в нём есть `workflow_dispatch`).
-5. Дождитесь job `deploy`: он выполнит `npm ci`, `npm test`, `npm run build`, загрузит `dist` и опубликует сайт. Ссылка появится в выводе шага deployment и в настройках Pages.
+5. Дождитесь двух заданий: `build` выполнит `npm ci`, `npm test`, `npm run build` и загрузит `dist`, `deploy` опубликует сайт. Ссылка появится в выводе шага deployment и в настройках Pages.
 
 В `vite.config.ts` задан `base: './'`, поэтому одна и та же сборка работает и в корне домена, и в подпапке вида `/имя-репозитория/`. Ссылка на счёт в интерфейсе относительная (`./invoice-demo.pdf`), это важно для подпапки Pages.
 
