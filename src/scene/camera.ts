@@ -41,6 +41,13 @@ export const middleOf = (piece: Piece): readonly [number, number] => {
   return spine.reduce(([x, y], [px, py]) => [x + px / spine.length, y + py / spine.length], [0, 0]);
 };
 
+/** Куда показывает выноска: у трубы на раструб, чтобы точка не закрывала маркировку. */
+export function pinOf(piece: Piece): readonly [number, number] {
+  if (piece.part.kind !== 'pipe') return middleOf(piece);
+  const along = piece.shape.radius * 0.8;
+  return [piece.x + Math.cos(piece.heading) * along, piece.y + Math.sin(piece.heading) * along];
+}
+
 /** Точки, которые обязаны попасть в кадр. */
 export function outline(assembly: Assembly, stage: Stage, stateOf: (id: number) => ItemState, height: number): [Vec, number][] {
   return assembly.pieces.flatMap((piece) => {

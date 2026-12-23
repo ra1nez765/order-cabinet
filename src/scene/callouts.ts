@@ -22,6 +22,10 @@ const outside = (box: Box, frame: Box) =>
 type Point = readonly [number, number];
 const along = (from: Point, to: Point, t: number): Point => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
 
+const side = (a: Point, b: Point, c: Point) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+/** Пересекаются ли отрезки ab и cd. */
+const cross = (a: Point, b: Point, c: Point, d: Point) => side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b);
+
 const orders = (count: number): number[][] =>
   count === 0 ? [[]] : orders(count - 1).flatMap((rest) => Array.from({ length: count }, (_, at) => [...rest.slice(0, at), count - 1, ...rest.slice(at)]));
 
@@ -42,7 +46,7 @@ function placeInTurn(callouts: readonly Callout[], obstacles: readonly Obstacle[
     const options: { cost: number; box: Placed }[] = [];
     for (const down of [true, false]) {
       for (const flip of [false, true]) {
-        for (const slant of [0, 60, -60, 130, -130, 190, -190]) {
+        for (const slant of [0, 50, -50, 90, -90, 130, -130, 190, -190]) {
           // Без наклона выноска не короче 34 px, вбок она может идти и горизонтально.
           for (let reach = slant ? 0 : 34; reach <= 340; reach += 18) {
             const ax = pin[0] + slant;
@@ -79,13 +83,14 @@ function placeInTurn(callouts: readonly Callout[], obstacles: readonly Obstacle[
       for (const other of [...texts, ...done]) if (inside(point, other, 22)) cost += 60;
       for (const other of done) if (inside(along(other.pin, other.anchor, t), box, 22)) cost += 60;
     }
+    for (const other of done) if (cross(pin, anchor, other.pin, other.anchor)) cost += 200;
     const [lx, ly] = [anchor[0] - pin[0], anchor[1] - pin[1]];
     const length = lx * lx + ly * ly;
     for (const { x, y, radius, id } of obstacles) {
       if (cost >= limit) break;
       const dx = Math.max(box.left - x, 0, x - box.right);
       const dy = Math.max(box.top - y, 0, y - box.bottom);
-      if (dx * dx + dy * dy < (radius + 8) ** 2) cost += 90;
+      if (dx * dx + dy * dy < (radius + 8) ** 2) cost += 160;
       if (id === own) continue;
       // Выноска не должна идти поверх чужой детали.
       const t = Math.min(1, Math.max(0, ((x - pin[0]) * lx + (y - pin[1]) * ly) / length));

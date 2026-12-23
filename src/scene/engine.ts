@@ -4,7 +4,7 @@ import {
 } from 'three';
 import type { ItemState, Stage } from '../domain/types';
 import type { Assembly, Joint, Piece } from './assembly';
-import { ASPECT, fitCamera, FOV, frameOf, middleOf, placeOf, project, viewOf, type Camera, type Frame, type Vec } from './camera';
+import { ASPECT, fitCamera, FOV, frameOf, middleOf, pinOf, placeOf, project, viewOf, type Camera, type Frame, type Vec } from './camera';
 import { buildPart } from './geometry';
 import { partMaterial, printed, studioLight, type PartUniforms } from './materials';
 import { BOX } from './shapes';
@@ -72,6 +72,8 @@ interface Actor {
   ghost: Spring;
   glow: Spring;
   leaving: boolean;
+  /** Тонкая линия от вынутой детали к её месту в сборке. */
+  stem: Mesh;
   /** Через сколько секунд подпрыгнуть; 0 — не нужно. */
   hop: number;
 }
@@ -297,10 +299,12 @@ export class SceneEngine {
     group.add(body);
     this.scene.add(group);
     const actor: Actor = {
-      piece, group, body, uniforms, print: null, label: '', middle: middleOf(piece), leaving: false, hop: 0,
+      piece, group, body, uniforms, print: null, label: '', middle: middleOf(piece), leaving: false, hop: 0, stem: new Mesh(new CylinderGeometry(0.0021, 0.0021, 1, 6), this.rodMaterial),
       x: new Spring(piece.x, 78, 0.8), y: new Spring(piece.y, 78, 0.8), lift: new Spring(0, 70, 0.72), turn: new Spring(piece.heading, 60, 0.85),
       roll: new Spring(0, 40, 0.7), size: new Spring(1, 120, 0.8), paint: new Spring(0, 14, 1), ghost: new Spring(0, 40, 1), glow: new Spring(0, 160, 0.7),
     };
+    actor.stem.visible = false;
+    this.scene.add(actor.stem);
     this.actors.set(piece.id, actor);
     this.relabel(actor, piece, look.label);
     return actor;
@@ -326,7 +330,8 @@ export class SceneEngine {
   private remove(id: number) {
     const actor = this.actors.get(id);
     if (!actor) return;
-    this.scene.remove(actor.group);
+    this.scene.remove(actor.group, actor.stem);
+    actor.stem.geometry.dispose();
     actor.body.geometry.dispose();
     (actor.body.material as Material).dispose();
     this.unprint(actor);
@@ -485,6 +490,9 @@ export class SceneEngine {
       group.rotation.set(0, actor.turn.value, 0);
       group.scale.setScalar(size);
       body.rotation.x = (piece.mirror < 0 ? Math.PI : 0) + actor.roll.value;
+      actor.stem.visible = actor.lift.target > 0.15 && actor.lift.value > 0.12 && !actor.leaving;
+      actor.stem.position.set(middle[0] - piece.x + actor.x.value, HEIGHT + actor.lift.value / 2, -(middle[1] - piece.y + actor.y.value));
+      actor.stem.scale.y = Math.max(0.001, actor.lift.value);
       uniforms.uPaint.value = clamp(actor.paint.value, 0, 1);
       uniforms.uGhost.value = actor.ghost.value;
       uniforms.uGlow.value = actor.glow.value;
@@ -558,11 +566,12 @@ export class SceneEngine {
     this.wake();
   }
 
-  /** Середина детали в долях сцены. */
+  /** Точка, к которой идёт выноска, в долях сцены. */
   spot(id: number): [x: number, y: number] | null {
     const actor = this.actors.get(id);
     if (!actor || !this.eye) return null;
-    return project(this.eye, [actor.middle[0] - actor.piece.x + actor.x.value, HEIGHT + actor.lift.value, -(actor.middle[1] - actor.piece.y + actor.y.value)]);
+    const [x, y] = pinOf(actor.piece);
+    return project(this.eye, [x - actor.piece.x + actor.x.value, HEIGHT + actor.lift.value, -(y - actor.piece.y + actor.y.value)]);
   }
 
   /** Прямоугольник детали в долях сцены. */

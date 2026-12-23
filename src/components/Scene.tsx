@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEven
 import { formatMoney, keepUnits } from '../domain/format';
 import type { ItemView, OrderView } from '../domain/types';
 import { assemble, spineOf } from '../scene/assembly';
-import { fitCamera, frameOf, middleOf, outline, placeOf, project, viewOf } from '../scene/camera';
+import { fitCamera, frameOf, outline, pinOf, placeOf, project, viewOf } from '../scene/camera';
 import { placeCallouts, type Box, type Placed } from '../scene/callouts';
 import { markOf, readPart } from '../scene/catalog';
 import type { SceneEngine } from '../scene/engine';
@@ -75,14 +75,14 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
         return { id: piece.id, x: px, y: py, radius: Math.abs(at(x, y, radius * 1.25)[1] - py) };
       });
     });
-    const middles = new Map(
+    const pins = new Map(
       assembly.pieces.map((piece) => {
         const place = placeOf(piece, stage, stateOf(piece.id));
-        const [x, y] = middleOf(piece);
+        const [x, y] = pinOf(piece);
         return [piece.id, project(camera, [x - piece.x + place.x, FLOOR_HEIGHT + place.lift, -(y - piece.y + place.y)])] as const;
       }),
     );
-    return { dots, middles };
+    return { dots, pins };
     // Состояния позиций целиком определяются заявкой и её состоянием.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assembly, stage]);
@@ -104,7 +104,7 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
   follow.current = () => {
     const [width, height] = [span.current, span.current / 1.845];
     for (const [id, group] of pins.current) {
-      const spot = engine.current?.spot(id) ?? latest.current.rest.middles.get(id);
+      const spot = engine.current?.spot(id) ?? latest.current.rest.pins.get(id);
       const label = placed.current.get(id);
       if (!spot || !label) continue;
       const [x, y] = [spot[0] * width, spot[1] * height];
@@ -132,12 +132,13 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
       if (window.matchMedia('(max-width: 1180px)').matches) return setMargin({ key: '', left: 0 });
       const [width, height] = [span.current, span.current / 1.845];
       const origin = box.getBoundingClientRect();
-      const texts = [...document.querySelectorAll('.status-text > *, .decide > .next, .decide button')].flatMap((element): Box[] => {
+      const linesOf = (selector: string) => [...document.querySelectorAll(selector)].flatMap((element): Box[] => {
         const range = document.createRange();
         range.selectNodeContents(element);
         const lines = element.matches('button, .turn, .notice') ? [element.getBoundingClientRect()] : [...range.getClientRects()];
         return lines.map((line) => ({ left: line.left - origin.left, top: line.top - origin.top, right: line.right - origin.left, bottom: line.bottom - origin.top }));
       });
+      const texts = linesOf('.status-text > *, .decide > .next, .decide button');
       const clear = (space: number) =>
         restWith(space).dots.every(({ x, y, radius }) =>
           texts.every((text) => {
@@ -149,15 +150,15 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
       const own = frameOf(stage).left;
       const free = [own, 0.08, 0.13, 0.18, 0.23, 0.28, 0.34].filter((space) => space >= own).find(clear) ?? own;
       if (free !== left) return setMargin({ key: frameKey, left: free });
-      const list = [...labels.current].filter(([id]) => rest.middles.has(id));
+      const list = [...labels.current].filter(([id]) => rest.pins.has(id));
       const spots = placeCallouts(
         list.map(([id, element]) => {
-          const [x, y] = rest.middles.get(id)!;
+          const [x, y] = rest.pins.get(id)!;
           return { pin: [x * width, y * height], width: element.offsetWidth, height: element.offsetHeight, own: id };
         }),
         rest.dots.map((dot) => ({ id: dot.id, x: dot.x * width, y: dot.y * height, radius: dot.radius * height })),
-        { left: 0, top: 0, right: width, bottom: height - 26 },
-        texts,
+        { left: 0, top: 0, right: width - 16, bottom: height + 4 },
+        [...texts, ...linesOf('.topbar-company, .scene-hint')],
       );
       placed.current = new Map(list.map(([id], i) => [id, spots[i]]));
       list.forEach(([, element], i) => {
@@ -402,7 +403,7 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
           </ul>
         )}
         <p className="scene-hint">
-          {ready && <>Схему можно повернуть. Нажмите на деталь, чтобы найти её в&nbsp;списке.</>}
+          <span className="scene-turn">Схему можно повернуть. Нажмите на деталь, чтобы найти её в&nbsp;списке.</span>
           {assembly.hidden > 0 && <> На схеме первые {assembly.pieces.length}&nbsp;позиций, остальные в&nbsp;списке.</>}
         </p>
       </div>

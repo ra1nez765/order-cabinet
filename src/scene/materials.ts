@@ -56,7 +56,7 @@ export function partMaterial(uniforms: PartUniforms): MeshPhysicalMaterial {
       .replace(
         '#include <emissivemap_fragment>',
         /* glsl */ `float gleam = exp(-pow((vAcross - uGleam) / 0.11, 2.0));
-        totalEmissiveRadiance += (vec3(1.0, 0.42, 0.12) * wet * 0.9 + vec3(1.0, 0.55, 0.26) * gleam * painted * 0.75 + diffuseColor.rgb * uGlow * 0.35) * vTone.x;`,
+        totalEmissiveRadiance += (vec3(1.0, 0.42, 0.12) * wet * 0.9 + vec3(1.0, 0.55, 0.26) * gleam * painted * 0.42 + diffuseColor.rgb * uGlow * 0.35) * vTone.x;`,
       )
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectSpecular *= vTone.x;\nclearcoatSpecularIndirect *= vTone.x * mix(0.25, 1.0, painted) * (1.0 - uGhost * 0.8);');
   };
