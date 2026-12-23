@@ -249,7 +249,7 @@ button.thumb { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
 @media (max-width: 1180px) {
   .demo-buttons { display: none; }
-  .demo-select { flex: 1; min-width: 0; min-height: 44px; background: #dfeaed; color: var(--ink); }
+  .demo-select { flex: 1; min-width: 0; min-height: 44px; }
   .demo-stage { display: block; max-width: 320px; }
 }
 

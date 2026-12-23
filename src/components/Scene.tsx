@@ -14,7 +14,7 @@ const FLOOR_HEIGHT = 0.1;
 const MAX_NOTES = 3;
 
 /** Что подписать прямо на схеме: чего не хватает, что уточнить и что ещё едет. */
-function noteOf(item: ItemView): { text: string; quiet: boolean } | null {
+function noteOf(item: ItemView, early: boolean): { text: string; quiet: boolean } | null {
   switch (item.state) {
     case 'searching':
     case 'unavailable':
@@ -24,7 +24,7 @@ function noteOf(item: ItemView): { text: string; quiet: boolean } | null {
     case 'packed':
       return { text: 'Ждёт отгрузки', quiet: true };
     default:
-      return item.hint ? { text: item.hint, quiet: false } : null;
+      return item.hint && early ? { text: item.hint, quiet: false } : null;
   }
 }
 
@@ -101,7 +101,7 @@ export function Scene({ view }: { view: OrderView }) {
 
   const notes = items
     .flatMap((item) => {
-      const note = noteOf(item);
+      const note = noteOf(item, view.payment === 'early');
       return note ? [{ item, note }] : [];
     })
     .sort((a, b) => rank(a) - rank(b))

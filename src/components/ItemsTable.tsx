@@ -39,9 +39,9 @@ function Row({ item, index, offerLabel }: { item: ItemView; index: number; offer
         {keepUnits(item.clientName)}
       </td>
       <td role="cell" className="cell-offer">
-        <span className="cell-label">{offerLabel}: </span>
         {offer ? (
           <>
+            <span className="cell-label">{offerLabel}: </span>
             {keepUnits(offer.name)}{' '}
             <span className="sku">Артикул {offer.sku}</span>
             {item.hint && <span className="hint">{item.hint}</span>}

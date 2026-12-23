@@ -58,7 +58,8 @@ function toView(item: OrderItem, stage: Stage, firstEta: number): ItemView {
           eta: item.shippingEta,
         }
       : null,
-    hint: stage === 'matching' || stage === 'decision' ? unrequestedDetail(item) : null,
+    // Пока заказ не оплачен, решение можно изменить, поэтому и уточнение остаётся на виду.
+    hint: stage === 'matching' || stage === 'decision' || stage === 'payment' ? unrequestedDetail(item) : null,
   };
 }
 

@@ -41,7 +41,8 @@ describe('уточнения поставщика', () => {
     const hinted = view('decision').items.filter((item) => item.hint);
     expect(hinted.map((item) => item.id)).toEqual([8]);
     expect(hinted[0].hint).toContain('SN4');
-    expect(view('payment').items.some((item) => item.hint)).toBe(false);
+    expect(view('payment').items.find((item) => item.hint)?.id).toBe(8);
+    expect(view('assembling').items.some((item) => item.hint)).toBe(false);
   });
 });
 
