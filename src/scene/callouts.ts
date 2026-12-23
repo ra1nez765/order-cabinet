@@ -22,14 +22,29 @@ const outside = (box: Box, frame: Box) =>
 type Point = readonly [number, number];
 const along = (from: Point, to: Point, t: number): Point => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
 
+const orders = (count: number): number[][] =>
+  count === 0 ? [[]] : orders(count - 1).flatMap((rest) => Array.from({ length: count }, (_, at) => [...rest.slice(0, at), count - 1, ...rest.slice(at)]));
+
+/** Первая подпись может занять место, без которого второй некуда встать, поэтому пробуем все очерёдности. */
 export function placeCallouts(callouts: readonly Callout[], obstacles: readonly Obstacle[], frame: Box, texts: readonly Box[]): Placed[] {
+  let best = { cost: Infinity, boxes: [] as Placed[] };
+  for (const order of orders(callouts.length)) {
+    const { cost, boxes } = placeInTurn(order.map((i) => callouts[i]), obstacles, frame, texts);
+    if (cost < best.cost) best = { cost, boxes: callouts.map((_, i) => boxes[order.indexOf(i)]) };
+  }
+  return best.boxes;
+}
+
+function placeInTurn(callouts: readonly Callout[], obstacles: readonly Obstacle[], frame: Box, texts: readonly Box[]): { cost: number; boxes: Placed[] } {
   const done: Placed[] = [];
+  let total = 0;
   for (const { pin, width, height, own } of callouts) {
     const options: { cost: number; box: Placed }[] = [];
     for (const down of [true, false]) {
       for (const flip of [false, true]) {
-        for (const slant of [0, 60, -60, 130, -130]) {
-          for (let reach = 34; reach <= 260; reach += 18) {
+        for (const slant of [0, 60, -60, 130, -130, 190, -190]) {
+          // Без наклона выноска не короче 34 px, вбок она может идти и горизонтально.
+          for (let reach = slant ? 0 : 34; reach <= 260; reach += 18) {
             const ax = pin[0] + slant;
             const ay = pin[1] + (down ? reach : -reach);
             const left = flip ? ax - width : ax;
@@ -49,8 +64,9 @@ export function placeCallouts(callouts: readonly Callout[], obstacles: readonly 
       if (cost < best.cost) best = { cost, box };
     }
     done.push(best.box);
+    total += best.cost;
   }
-  return done;
+  return { cost: total, boxes: done };
 
   function hindrance(box: Placed, own: number, limit: number): number {
     const { pin, anchor } = box;
@@ -58,10 +74,10 @@ export function placeCallouts(callouts: readonly Callout[], obstacles: readonly 
     const wide = { left: box.left - 14, top: box.top - 10, right: box.right + 14, bottom: box.bottom + 10 };
     for (const other of [...texts, ...done]) cost += over(wide, other) * 0.4;
     // Выноска не должна зачёркивать чужую подпись, а подпись — лечь на чужую выноску.
-    for (let t = 0; t <= 1 && cost < limit; t += 0.1) {
+    for (let t = 0; t <= 1 && cost < limit; t += 0.05) {
       const point = along(pin, anchor, t);
-      for (const other of [...texts, ...done]) if (inside(point, other, 10)) cost += 60;
-      for (const other of done) if (inside(along(other.pin, other.anchor, t), box, 12)) cost += 60;
+      for (const other of [...texts, ...done]) if (inside(point, other, 22)) cost += 60;
+      for (const other of done) if (inside(along(other.pin, other.anchor, t), box, 22)) cost += 60;
     }
     const [lx, ly] = [anchor[0] - pin[0], anchor[1] - pin[1]];
     const length = lx * lx + ly * ly;
@@ -73,7 +89,7 @@ export function placeCallouts(callouts: readonly Callout[], obstacles: readonly 
       if (id === own) continue;
       // Выноска не должна идти поверх чужой детали.
       const t = Math.min(1, Math.max(0, ((x - pin[0]) * lx + (y - pin[1]) * ly) / length));
-      if ((x - pin[0] - lx * t) ** 2 + (y - pin[1] - ly * t) ** 2 < radius * radius) cost += 22;
+      if ((x - pin[0] - lx * t) ** 2 + (y - pin[1] - ly * t) ** 2 < radius * radius) cost += 45;
     }
     return cost;
   }

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEven
 import { formatMoney, keepUnits } from '../domain/format';
 import type { ItemView, OrderView } from '../domain/types';
 import { assemble, spineOf } from '../scene/assembly';
-import { fitCamera, middleOf, outline, placeOf, project, viewOf } from '../scene/camera';
+import { fitCamera, frameOf, middleOf, outline, placeOf, project, viewOf } from '../scene/camera';
 import { placeCallouts, type Box, type Placed } from '../scene/callouts';
 import { markOf, readPart } from '../scene/catalog';
 import type { SceneEngine } from '../scene/engine';
@@ -61,7 +61,7 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
   const rest = useMemo(() => {
     const stateOf = (id: number) => items.find((item) => item.id === id)!.state;
     const { azimuth, elevation } = viewOf(stage);
-    const camera = fitCamera(outline(assembly, stage, stateOf, FLOOR_HEIGHT), azimuth, elevation);
+    const camera = fitCamera(outline(assembly, stage, stateOf, FLOOR_HEIGHT), azimuth, elevation, frameOf(stage));
     const dots = assembly.pieces.flatMap((piece) => {
       const place = placeOf(piece, stage, stateOf(piece.id));
       const at = (x: number, y: number, h = 0) => project(camera, [x - piece.x + place.x, FLOOR_HEIGHT + place.lift + h, -(y - piece.y + place.y)]);
@@ -156,8 +156,12 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
       layout();
     });
     observer.observe(box);
-    if (document.fonts?.status === 'loading') document.fonts.ready.then(layout);
-    return () => observer.disconnect();
+    // Со своим шрифтом подписи другой ширины, а загружается он уже после первого показа.
+    document.fonts?.addEventListener('loadingdone', layout);
+    return () => {
+      observer.disconnect();
+      document.fonts?.removeEventListener('loadingdone', layout);
+    };
   }, [rest, noteIds]);
 
   const input = {

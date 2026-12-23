@@ -4,7 +4,7 @@ import {
 } from 'three';
 import type { ItemState, Stage } from '../domain/types';
 import type { Assembly, Joint, Piece } from './assembly';
-import { ASPECT, fitCamera, FOV, middleOf, placeOf, project, viewOf, type Camera, type Vec } from './camera';
+import { ASPECT, fitCamera, FOV, frameOf, middleOf, placeOf, project, viewOf, type Camera, type Vec } from './camera';
 import { buildPart } from './geometry';
 import { partMaterial, printed, studioLight, type PartUniforms } from './materials';
 import { BOX } from './shapes';
@@ -429,7 +429,7 @@ export class SceneEngine {
         points.push([[x, HEIGHT + actor.lift.target, -y], radius * 1.3]);
       }
     }
-    const goal = fitCamera(points, this.azimuth.value + this.dragAzimuth.value, this.elevation.value + this.dragElevation.value);
+    const goal = fitCamera(points, this.azimuth.value + this.dragAzimuth.value, this.elevation.value + this.dragElevation.value, frameOf(this.input!.stage));
     const ease = this.eye ? 1 - Math.exp(-dt * 9) : 1;
     const before = this.eye?.position ?? goal.position;
     // Ракурс меняется пружинами, поэтому сглаживаем только отъезд: расстояние и центр кадра.
