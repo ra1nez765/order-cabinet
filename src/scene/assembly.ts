@@ -308,7 +308,8 @@ function overlap(a: readonly Sample[], b: readonly Sample[], scale: number, gap:
 const FLOOR_RATIO = 1.35;
 
 /** Находит для отдельной линии ближайшее свободное место, чтобы кадр вырос как можно меньше. */
-function park(block: Block, taken: Sample[]) {
+function park(block: Block, groups: readonly (readonly Sample[])[]) {
+  const taken = groups.flat();
   const own = footprint(block.pieces);
   const box = (samples: readonly Sample[], dx = 0, dy = 0) => {
     const xs = samples.map(([x]) => x + dx);
@@ -330,7 +331,14 @@ function park(block: Block, taken: Sample[]) {
       spots.push([Math.max(width, depth * FLOOR_RATIO) + middle * 0.12 + y * 0.03, dx, dy]);
     }
   }
-  const busy = overlap(taken, own, 1.3, 0.15);
+  // Сначала сравниваем прямоугольники: до точек дело доходит только у близких соседей.
+  const near = groups.map((group) => ({ area: box(group), hits: overlap(group, own, 1.3, 0.15) }));
+  const reach = 0.15 + 2.6 * Math.max(...taken.map(([, , r]) => r), ...own.map(([, , r]) => r));
+  const busy = (dx: number, dy: number) =>
+    near.some(
+      ({ area, hits }) =>
+        area[0] < mine[1] + dx + reach && area[1] > mine[0] + dx - reach && area[2] < mine[3] + dy + reach && area[3] > mine[2] + dy - reach && hits(dx, dy),
+    );
   spots.sort((a, b) => a[0] - b[0]);
   const free = spots.find(([, dx, dy]) => !busy(dx, dy));
   // По краям сетки место есть всегда: она шире занятого участка.
@@ -419,11 +427,11 @@ export function assemble(parts: readonly Part[], aside: ReadonlySet<number> = ne
   blocks.sort((a, b) => b.pieces.length - a.pieces.length);
   singles.forEach(alone);
 
-  const taken: Sample[] = [];
+  const taken: Sample[][] = [];
   const result: Assembly = { pieces: [], joints: [], hidden: parts.length - shown.length };
   for (const block of blocks) {
     if (taken.length) park(block, taken);
-    taken.push(...footprint(block.pieces));
+    taken.push(footprint(block.pieces));
     merge(result, block);
   }
   return result;

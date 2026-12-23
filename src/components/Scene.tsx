@@ -6,7 +6,7 @@ import { fitCamera, frameOf, outline, pinOf, placeOf, project, viewOf } from '..
 import { placeCallouts, type Box, type Placed } from '../scene/callouts';
 import { markOf, readPart } from '../scene/catalog';
 import type { SceneEngine } from '../scene/engine';
-import { showRow } from '../scene/flight';
+import { cancelFlight, showRow } from '../scene/flight';
 import { connectScene } from '../scene/link';
 import { partPicture, stillOf } from '../scene/pictures';
 
@@ -48,6 +48,7 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
   const [ready, setReady] = useState(false);
   /** Браузер не смог запустить трёхмерную сцену: тогда схема складывается из готовых картинок. */
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [pointed, setPointed] = useState<number | null>(null);
 
   const excluded = items.filter((item) => item.state === 'excluded').map((item) => item.id).join();
@@ -221,8 +222,13 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
       size.observe(box);
       const sight = new IntersectionObserver(([entry]) => live.setVisible(entry.isIntersecting));
       sight.observe(box);
-      const lost = () => setReady(false);
-      const restored = () => setReady(true);
+      // Видеокарта может отобрать сцену (сон, нехватка памяти). Пока её нет, показываем картинки, потом строим заново.
+      const lost = (event: Event) => {
+        event.preventDefault();
+        setReady(false);
+        setFailed(true);
+      };
+      const restored = () => setAttempt((count) => count + 1);
       element.addEventListener('webglcontextlost', lost);
       element.addEventListener('webglcontextrestored', restored);
       cleanup.push(() => {
@@ -232,6 +238,7 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
         element.removeEventListener('webglcontextrestored', restored);
       });
       live.show(shown.current);
+      setFailed(false);
       setReady(true);
       if (stills) live.greet();
     };
@@ -244,7 +251,9 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
     };
     // Движок создаётся один раз, новые данные приходят через show.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [attempt]);
+
+  useEffect(() => cancelFlight, [names, stage]);
 
   useEffect(() => {
     if (engine.current && ready) engine.current.show(shown.current);

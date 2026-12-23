@@ -7,6 +7,9 @@ const INTERRUPT = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
 
 let finish: (() => void) | null = null;
 
+/** Обрывает полёт, когда страница под ним сменилась. */
+export const cancelFlight = (): void => finish?.();
+
 interface Trip {
   image: HTMLImageElement;
   from: Box;

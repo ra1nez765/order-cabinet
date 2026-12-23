@@ -32,7 +32,9 @@ const orders = (count: number): number[][] =>
 /** Первая подпись может занять место, без которого второй некуда встать, поэтому пробуем все очерёдности. */
 export function placeCallouts(callouts: readonly Callout[], obstacles: readonly Obstacle[], frame: Box, texts: readonly Box[]): Placed[] {
   let best = { cost: Infinity, boxes: [] as Placed[] };
-  for (const order of orders(callouts.length)) {
+  // Очерёдностей становится слишком много уже на пятой подписи.
+  const turns = callouts.length > 4 ? [callouts.map((_, i) => i)] : orders(callouts.length);
+  for (const order of turns) {
     const { cost, boxes } = placeInTurn(order.map((i) => callouts[i]), obstacles, frame, texts);
     if (cost < best.cost) best = { cost, boxes: callouts.map((_, i) => boxes[order.indexOf(i)]) };
   }

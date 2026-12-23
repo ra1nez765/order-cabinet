@@ -18,6 +18,22 @@ describe('название → деталь', () => {
     ['Клапан обратный DN110', { kind: 'valve', dn: 110 }],
     ['Переход эксцентрический DN160/110', { kind: 'reducer', dn: 160, dn2: 110 }],
     ['Заглушка для трубы Ду50', { kind: 'cap', dn: 50 }],
+    ['Труба канализационная 160 мм 2 м', { kind: 'pipe', dn: 160, length: 2 }],
+    ['Труба DN160, 3 м', { kind: 'pipe', dn: 160, length: 3 }],
+    ['Труба 160, 3 м', { kind: 'pipe', dn: 160, length: 3 }],
+    ['Труба ПВХ 110 мм', { kind: 'pipe', dn: 110, length: 2 }],
+    ['Труба ПНД ПЭ100 110х6,6 SDR17', { kind: 'pipe', dn: 110 }],
+    ['Труба ПЭ 80 160х9,5 SDR17', { kind: 'pipe', dn: 160 }],
+    ['Труба DN110x3.2 SN8 3000 мм', { kind: 'pipe', dn: 110, length: 3 }],
+    ['Отвод 110х45', { kind: 'elbow', dn: 110, angle: 45 }],
+    ['Тройник 160х110х87', { kind: 'tee', dn: 160, dn2: 110, angle: 87 }],
+    ['Tруба DN110', { kind: 'pipe', dn: 110 }],
+    ['Отвoд DN110 45°', { kind: 'elbow', angle: 45 }],
+    ['Труба Дy160', { kind: 'pipe', dn: 160 }],
+    ['Труба в комплекте с муфтой DN110', { kind: 'pipe', dn: 110 }],
+    ['Хомут для трубы DN110', { kind: 'box' }],
+    ['Муфта переходная 110х50', { kind: 'reducer', dn: 110, dn2: 50 }],
+    [`Труба DN${'9'.repeat(20000)}`, { kind: 'pipe', dn: 110 }],
     ['Смазка силиконовая, 250 г', { kind: 'box' }],
     ['<img src=x onerror=alert(1)>', { kind: 'box' }],
     ['', { kind: 'box', dn: 110 }],
@@ -93,6 +109,16 @@ describe('любой другой список', () => {
           expect(gap, JSON.stringify([parts.map((p) => `${p.id}:${p.kind}${p.dn}/${p.dn2}/${p.angle}`).join(' '), a.id, b.id, joints.map((j) => `${j.socket}<${j.spigot}`)])).toBeGreaterThan(0);
         }
       }
+    }
+  });
+
+  it('самые тяжёлые списки считаются быстро', () => {
+    for (const name of ['Тройник DN160/110 45°', 'Отвод DN110 87°', 'Клапан DN200']) {
+      const parts = Array.from({ length: 24 }, (_, i) => readPart(i + 1, name));
+      assemble(parts);
+      const start = performance.now();
+      assemble(parts);
+      expect(performance.now() - start, name).toBeLessThan(150);
     }
   });
 
