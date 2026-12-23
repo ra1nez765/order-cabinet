@@ -47,7 +47,9 @@ h1:focus { outline: none; }
 .demo-buttons button { min-height: 44px; padding: 6px 13px; border: 0; border-radius: 6px; background: transparent; color: #dbe8ec; cursor: pointer; }
 .demo-buttons button:hover { background: #123642; }
 .demo-buttons button[aria-pressed='true'] { background: #dfeaed; color: var(--ink); font-weight: 650; }
-.demo-select { min-height: 36px; padding: 4px 8px; border: 0; border-radius: 6px; background: #123642; color: #fff; }
+/* Свой вид вместо системного: Safari иначе рисует светлое поле, и белая подпись на нём не видна */
+.demo-select { appearance: none; min-height: 36px; padding: 4px 34px 4px 12px; border: 0; border-radius: 6px; background: linear-gradient(45deg, transparent 50%, #fff 50%) calc(100% - 19px) 55% / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, #fff 50%) calc(100% - 13px) 55% / 6px 6px no-repeat, #123642; color: #fff; cursor: pointer; }
+.demo-select option { background: #123642; color: #fff; }
 .demo-stage { display: none; }
 .demo-step, .bar { display: none; }
 
@@ -255,7 +257,7 @@ button.thumb { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .payer dd { overflow-wrap: anywhere; font-weight: 600; }
 .payer .payer-note { grid-column: 2; max-width: none; margin: 0; font-size: 0.9375rem; }
 
-@media (max-width: 1320px) {
+@media (max-width: 640px) {
   .demo-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
@@ -267,6 +269,20 @@ button.thumb { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   h1 { font-size: clamp(3rem, 5.3vw, 5.25rem); }
   .lead { margin-top: 12px; }
   .hero-inner { grid-template-rows: auto minmax(120px, 1fr) auto; }
+}
+
+/* Окно браузера на небольшом ноутбуке: ещё плотнее, чтобы карточка со счётом начиналась на первом экране */
+@media (min-width: 1181px) and (max-height: 760px) {
+  .topbar { padding: 12px 0 10px; }
+  .scene-wrap { margin-top: -20px; }
+  h1 { margin-top: 8px; font-size: 4rem; }
+  .lead { margin-top: 10px; font-size: 1.1875rem; }
+  .decide { padding-top: 16px; }
+  .decide .button, .choices { margin-bottom: 14px; }
+  .decide .button { min-height: 46px; }
+  .choice { min-height: 84px; padding: 12px 14px; }
+  .track { margin-top: 10px; }
+  .pipe { margin-bottom: 14px; }
 }
 
 @media (min-width: 1181px) and (max-width: 1320px) {
@@ -349,7 +365,7 @@ button.thumb { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
   .demo { gap: 6px; padding-inline: 8px; }
   .demo::before { content: 'Демо' / ''; padding-left: 6px; font-size: 0.875rem; }
-  .demo-select { max-width: none; text-align: center; text-align-last: center; }
+  .demo-select { max-width: none; padding-left: 34px; text-align: center; text-align-last: center; }
   .demo-step { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 6px; background: #123642; color: #fff; cursor: pointer; }
   .demo-step::before { content: ''; width: 9px; height: 9px; margin-left: 4px; border: solid; border-width: 0 0 2px 2px; transform: rotate(45deg); }
   .demo-next::before { margin: 0 4px 0 0; transform: rotate(225deg); }

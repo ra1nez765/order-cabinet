@@ -80,9 +80,11 @@ export function stageText({ stage, items, totalCount, total }: OrderView): Stage
       return {
         title: `Подобрали ${positionsAcc(offered.length)} из\u00a0${totalCount}`,
         turn: 'Можно просто подождать',
-        text: missing.length
-          ? `Продолжаем искать ${missing.length === 1 ? 'последнюю' : 'остальные'}. Готовые предложения уже в списке.`
-          : 'Проверяем предложения перед согласованием.',
+        text: !missing.length
+          ? 'Проверяем предложения перед согласованием.'
+          : total === null
+            ? 'Ищем товары у поставщиков.'
+            : `${missing.length === 1 ? 'Последнюю' : 'Остальные'} ещё ищем. Найденные уже в\u00a0списке, пока на\u00a0${formatMoney(total)}.`,
         next: 'Закончим подбор и попросим вас согласовать состав заказа.',
       };
     case 'decision':

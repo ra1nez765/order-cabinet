@@ -114,7 +114,7 @@ describe('тексты для покупателя', () => {
 
   it('берут количество и номера из заявки', () => {
     expect(plain(stageText(view('matching')).title)).toBe('Подобрали 9 позиций из 10');
-    expect(plain(stageText(view('matching')).text)).toContain('искать последнюю');
+    expect(plain(stageText(view('matching')).text)).toContain('Последнюю ещё ищем. Найденные уже в списке, пока на 131 786 ₽');
     expect(plain(stageText(view('shipping')).title)).toBe('Отгрузили 7 позиций из 9');
     expect(plain(stageText(view('shipping')).text)).toBe('Ждут отгрузки: труба DN160, 3 м и клапан обратный DN110. Срок со дня оплаты: 5–7 рабочих дней.');
   });
