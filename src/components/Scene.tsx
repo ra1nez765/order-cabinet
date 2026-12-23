@@ -107,7 +107,7 @@ export function Scene({ view }: { view: OrderView }) {
               }
             >
               <img className="part-blank" src={picture('blank', id)} alt="" />
-              <img className="part-color" src={picture('part', id)} alt="" decoding="async" />
+              <img className="part-color" src={picture('part', id)} alt="" />
               {!front && (
                 <span
                   className="part-hit"
