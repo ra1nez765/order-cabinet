@@ -154,6 +154,20 @@ describe('другие данные', () => {
     }
   });
 
+  it('без единой цены нет ни счёта, ни оплаты', () => {
+    for (const stage of STAGES) {
+      expect(buildOrderView(variants['нет ни одного предложения'], stage).payment).toBe('none');
+    }
+  });
+
+  it('неизвестные сроки названы один раз и понятно', () => {
+    expect(plain(stageText(buildOrderView(variants['сроки неизвестны'], 'assembling')).text)).toBe('Срок со дня оплаты: уточняем.');
+    const partly = withItems((item) => (item.id === 9 ? { shippingEta: null } : {}));
+    expect(plain(stageText(buildOrderView(partly, 'assembling')).text)).toBe(
+      'Срок со дня оплаты: 7 позиций за 2–3 рабочих дня, 1 позиция за 5–7 рабочих дней, остальное уточняем.',
+    );
+  });
+
   it('срок без числа не ломает первую партию', () => {
     const { items } = buildOrderView(variants['срок без числа'], 'shipping');
     expect(items.filter((item) => item.state === 'shipped')).toHaveLength(6);

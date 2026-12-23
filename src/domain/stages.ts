@@ -152,13 +152,15 @@ export function stageText({ stage, items, totalCount }: OrderView): StageText {
 function etaSummary(items: ItemView[]): string {
   const groups = new Map<string, number>();
   for (const { offer } of items) {
-    const eta = offer?.eta ? formatEta(offer.eta).replace(/ после оплаты$/, '') : null;
-    const text = eta ? `за ${eta}` : 'срок уточняем';
-    groups.set(text, (groups.get(text) ?? 0) + 1);
+    if (!offer?.eta) continue;
+    const eta = formatEta(offer.eta).replace(/ после оплаты$/, '');
+    groups.set(eta, (groups.get(eta) ?? 0) + 1);
   }
   if (groups.size === 0) return 'уточняем';
-  if (groups.size === 1) return [...groups.keys()][0].replace(/^за /, '');
-  return [...groups].map(([text, count]) => `${positions(count)} ${text}`).join(', ');
+  const known = [...groups.values()].reduce((sum, count) => sum + count, 0);
+  if (groups.size === 1 && known === items.length) return [...groups.keys()][0];
+  const list = [...groups].map(([eta, count]) => `${positions(count)} за ${eta}`).join(', ');
+  return known < items.length ? `${list}, остальное уточняем` : list;
 }
 
 export function paymentText({ payment, pricedCount }: OrderView): { label: string; text: string } {

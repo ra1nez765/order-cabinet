@@ -30,7 +30,7 @@ export function PipeTrack({ view }: { view: OrderView }) {
     if (index > step) return 'Впереди';
     if (waiting) return waiting;
     if (stage === 'decision') return 'Ждём вас';
-    return current ? `Сейчас: ${current[0]} из ${current[1]}` : 'Сейчас';
+    return current && current[1] > 0 ? `Сейчас: ${current[0]} из ${current[1]}` : 'Сейчас';
   };
 
   return (
@@ -40,7 +40,7 @@ export function PipeTrack({ view }: { view: OrderView }) {
           key={name}
           className={classOf(index)}
           aria-current={index === step ? 'step' : undefined}
-          style={{ '--fill': fillOf(index) } as CSSProperties}
+          style={{ '--fill': fillOf(index), '--step': index } as CSSProperties}
         >
           <span className="pipe" aria-hidden="true" />
           <span className="step-name">{name}</span>

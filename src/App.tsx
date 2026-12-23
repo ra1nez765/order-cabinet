@@ -4,7 +4,6 @@ import { DemoBar } from './components/DemoBar';
 import { InvoicePanel } from './components/InvoicePanel';
 import { ItemsTable } from './components/ItemsTable';
 import { PayerDetails } from './components/PayerDetails';
-import { PipeTrack } from './components/PipeTrack';
 import { StatusHeader } from './components/StatusHeader';
 import { buildOrderView, stageFromOrder } from './domain/order';
 import { canMove } from './domain/stages';
@@ -19,6 +18,11 @@ export function App() {
   /** Последнее решение покупателя. Показываем его только в том состоянии, куда оно привело. */
   const [decision, setDecision] = useState<{ stage: Stage; text: string } | null>(null);
   const view = buildOrderView(order, stage);
+
+  /** При открытии всё видно сразу. Движение появляется с первой смены состояния. */
+  const [openedAt] = useState(stage);
+  const [moved, setMoved] = useState(false);
+  if (!moved && stage !== openedAt) setMoved(true);
 
   /** Проверяющий может открыть любое состояние. */
   const preview = (next: Stage) => {
@@ -36,23 +40,19 @@ export function App() {
   return (
     <>
       <DemoBar stage={stage} onChange={preview} />
-      <header className="topbar">
-        <span className="brand">Кабинет покупателя</span>
-        <span className="topbar-company">{order.payer.name}</span>
-      </header>
-      <main className="page">
-        <div className="overview">
-          <StatusHeader
-            orderNumber={order.number}
-            view={view}
-            notice={decision?.stage === stage ? decision.text : null}
-            onDecide={decide}
-          />
+      <main className={moved ? 'is-live' : undefined}>
+        <StatusHeader
+          orderNumber={order.number}
+          company={order.payer.name}
+          view={view}
+          notice={decision?.stage === stage ? decision.text : null}
+          onDecide={decide}
+        />
+        <div className="page">
           <InvoicePanel order={order} view={view} />
-          <PipeTrack view={view} />
+          <ItemsTable view={view} />
+          <PayerDetails payer={order.payer} stage={stage} />
         </div>
-        <ItemsTable view={view} />
-        <PayerDetails payer={order.payer} stage={stage} />
       </main>
     </>
   );

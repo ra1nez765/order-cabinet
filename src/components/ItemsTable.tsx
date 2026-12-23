@@ -1,6 +1,8 @@
 import { formatEta, formatMoney, keepUnits } from '../domain/format';
 import { positionsAcc } from '../domain/stages';
 import type { ItemState, ItemView, OrderView } from '../domain/types';
+import { Money } from './Money';
+import { PartPicture } from './PartPicture';
 
 const STATE_LABEL: Record<ItemState, string> = {
   queued: 'Ждёт подбора',
@@ -29,6 +31,9 @@ function Row({ item, offerLabel }: { item: ItemView; offerLabel: string }) {
   return (
     <tr role="row" id={`item-${item.id}`} tabIndex={-1} className={`row row-${item.state}`}>
       <td role="cell" className="cell-id">{item.id}</td>
+      <td role="cell" className="cell-picture">
+        <PartPicture id={item.id} blank={!offer} />
+      </td>
       <td role="cell" className="cell-client">
         <span className="cell-label">Вы просили: </span>
         {keepUnits(item.clientName)}
@@ -50,14 +55,14 @@ function Row({ item, offerLabel }: { item: ItemView; offerLabel: string }) {
         {offer ? formatMoney(offer.unitPrice) : 'Нет цены'}
       </td>
       <td role="cell" className={offer ? 'cell-sum' : 'cell-sum unknown'}>
-        {offer ? formatMoney(offer.lineTotal) : 'Не учтена'}
+        {offer ? <Money kopecks={offer.lineTotal} /> : 'Не учтена'}
       </td>
       <td role="cell" className="cell-state">
         <span className={`badge badge-${item.state}`}>
           <span className="badge-id">{item.id}. </span>
           {STATE_LABEL[item.state]}
         </span>
-        {offer?.eta && waitsForShipping && <span className="eta">{formatEta(offer.eta)}</span>}
+        {offer?.eta && waitsForShipping && <span className="eta">{formatEta(offer.eta).replace('после оплаты', 'после\u00a0оплаты')}</span>}
       </td>
     </tr>
   );
@@ -68,8 +73,9 @@ function RequestList({ items }: { items: ItemView[] }) {
   return (
     <ol className="request">
       {items.map((item) => (
-        <li key={item.id}>
+        <li key={item.id} id={`item-${item.id}`} tabIndex={-1} className="request-row">
           <span className="request-id">{item.id}</span>
+          <PartPicture id={item.id} blank />
           <span>{keepUnits(item.clientName)}</span>
           <span className="request-qty">{quantityOf(item)}</span>
         </li>
@@ -95,12 +101,13 @@ export function ItemsTable({ view }: { view: OrderView }) {
       <h2 id="items-title">Товары в заявке</h2>
       <p className="items-note">
         Названия у поставщика могут отличаться от ваших: Ду и DN обозначают один и тот же диаметр, НПВХ у поставщиков
-        часто пишут как ПВХ, 3&nbsp;м = 3000&nbsp;мм.
+        часто пишут как ПВХ, 3&nbsp;м = 3000&nbsp;мм. Изображения условные.
       </p>
       <table role="table">
         <thead role="rowgroup">
           <tr role="row">
             <th role="columnheader" scope="col" className="cell-id">№</th>
+            <th role="columnheader" scope="col" className="cell-picture"><span className="visually-hidden">Вид</span></th>
             <th role="columnheader" scope="col" className="cell-client">Вы просили</th>
             <th role="columnheader" scope="col" className="cell-offer">{offerLabel}</th>
             <th role="columnheader" scope="col" className="cell-qty">Кол-во</th>
@@ -119,7 +126,9 @@ export function ItemsTable({ view }: { view: OrderView }) {
         <span>
           {view.totalMayChange ? 'Предварительно' : 'Итого'} за {positionsAcc(view.pricedCount)}
         </span>
-        <b>{formatMoney(view.total)}</b>
+        <b>
+          <Money kopecks={view.total} />
+        </b>
       </p>
     </section>
   );

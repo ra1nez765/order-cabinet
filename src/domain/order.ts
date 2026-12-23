@@ -81,6 +81,7 @@ export function buildOrderView(order: Order, stage: Stage): OrderView {
     totalCount: items.length,
     total: offers.length ? offers.reduce((sum, offer) => sum + offer.lineTotal, 0) : null,
     totalMayChange: items.some((item) => item.state === 'searching' || item.state === 'unavailable'),
-    payment: STAGE_INFO[stage].payment,
+    // Нечего оценивать, нечего и оплачивать: счёт появляется вместе с первой ценой.
+    payment: offers.length ? STAGE_INFO[stage].payment : 'none',
   };
 }
