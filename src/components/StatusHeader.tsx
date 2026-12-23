@@ -92,17 +92,19 @@ export function StatusHeader({ orderNumber, company, view, stills = false, notic
             </div>
           )}
 
-          {stage === 'payment' && (
+          {(stage === 'payment' || stage === 'completed') && (
             <div className="actions">
               {/* На телефоне карточка со счётом ниже экрана, поэтому главное действие есть и здесь */}
               {invoice && (
-                <a className="button button-pay" href={`./${invoice.filename}`} download={`Счёт ${invoice.number}.pdf`}>
+                <a className={`button button-pay${stage === 'completed' ? ' button-ghost' : ''}`} href={`./${invoice.filename}`} download={`Счёт ${invoice.number}.pdf`}>
                   Скачать счёт, PDF
                 </a>
               )}
-              <button type="button" className="button button-ghost" onClick={() => onDecide('decision', 'Согласование отменено.')}>
-                Изменить решение
-              </button>
+              {stage === 'payment' && (
+                <button type="button" className="button button-ghost" onClick={() => onDecide('decision', 'Согласование отменено.')}>
+                  Изменить решение
+                </button>
+              )}
             </div>
           )}
 

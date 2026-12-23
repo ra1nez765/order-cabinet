@@ -74,7 +74,8 @@ h1 { max-width: 7.7em; margin-top: 4px; font-size: clamp(3rem, 5.3vw, 5.25rem); 
 .button-ghost { border-color: rgb(255 255 255 / 0.62); color: #fff; }
 .button-ghost:hover { background: #fff; border-color: #fff; color: var(--ink); }
 /* Пара к кнопке у счёта: нужна там, где сам счёт ниже первого экрана */
-.button-pay { display: none; border-color: var(--pipe-light); background: var(--pipe-light); color: #331402; }
+.button-pay { display: none; }
+.button-pay:not(.button-ghost) { border-color: var(--pipe-light); background: var(--pipe-light); color: #331402; }
 .button-primary { background: var(--action); color: #fff; }
 
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 30.5rem; }
@@ -256,9 +257,11 @@ button.thumb { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .hero-inner { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .status, .scene-wrap, .decide, .track { grid-area: auto; }
   .scene-wrap { justify-self: center; width: min(100%, 720px); margin: 0; }
-  .leaders, .note.is-quiet { display: none; }
-  /* На сборке слова над схемой не говорят, что за деталь лежит в стороне */
-  .notes-assembling .note.is-quiet { display: block; }
+  .leaders { display: none; }
+  .is-quiet .note-more { display: inline; }
+  .hero-inner { position: relative; }
+  .is-gone { position: absolute; pointer-events: none; }
+  .is-gone * { animation: none !important; }
   :is(.is-turning, .is-bare) .notes { opacity: 1; }
   .scene-hint { position: static; padding: 0 0 14px; text-align: left; }
   .scene { display: flex; flex-direction: column; }
@@ -390,9 +393,9 @@ button.thumb { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .is-live .decide > * { animation-delay: 220ms; }
   /* На телефоне слова занимают почти весь экран: они сменяются быстрее, чтобы он не пустел */
   @media (max-width: 640px) {
-    .is-live :is(.status-text, .decide) > :nth-child(n) { animation-duration: 0.45s; animation-delay: 0s; }
-    .is-live .status-text > :nth-child(n + 3) { animation-delay: 40ms; }
-    .is-live .decide > :nth-child(n) { animation-delay: 80ms; }
+    .is-live :is(.status-text, .decide) > :nth-child(n) { animation-duration: 0.45s; animation-delay: 70ms; }
+    .is-live .status-text > :nth-child(n + 3) { animation-delay: 100ms; }
+    .is-live .decide > :nth-child(n) { animation-delay: 130ms; }
   }
   .pipe::after { transition: clip-path 0.7s var(--glide) calc(var(--step) * 90ms); }
   .is-live .payment-label { animation: arrive 0.6s var(--glide); }

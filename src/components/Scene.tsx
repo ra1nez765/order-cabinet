@@ -408,7 +408,7 @@ export function Scene({ view, stills }: { view: OrderView; stills: boolean }) {
           )}
         </div>
         {notes.length > 0 && (
-          <ul className={`notes notes-${stage}`} aria-label="Позиции, на которые стоит посмотреть" key={`${names} ${stage}`}>
+          <ul className="notes" aria-label="Позиции, на которые стоит посмотреть" key={`${names} ${stage}`}>
             {notes.map(({ item, note }) => (
               <li
                 key={item.id}

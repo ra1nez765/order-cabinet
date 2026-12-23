@@ -124,7 +124,6 @@ export class SceneEngine {
     this.renderer.toneMappingExposure = 1;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
-    this.scene.environment = studioLight(this.renderer);
     this.scene.environmentIntensity = 0.85;
 
     for (const [light, place, radius] of [[this.key, new Vector3(-2.2, 4.6, -2.4), 5], [this.top, new Vector3(0.5, 6, 0.8), 14]] as const) {
@@ -158,6 +157,7 @@ export class SceneEngine {
   /** Новое состояние или новый список: оставшиеся детали переезжают, лишние убираются, новые ложатся на пол. */
   show(input: SceneInput) {
     const first = !this.input;
+    this.scene.environment ??= studioLight(this.renderer);
     const previous = this.input;
     this.input = input;
     const { assembly, stage, items } = input;
@@ -302,6 +302,9 @@ export class SceneEngine {
   private shapes = new Map<number, BufferGeometry>();
   /** Готовит формы по одной, отдавая странице время между ними: так она не замирает при открытии. */
   async prepare(pieces: readonly Piece[], pause: () => Promise<void>) {
+    this.scene.environment = studioLight(this.renderer);
+    await pause();
+    if (this.disposed) return;
     for (const { id, part } of pieces) {
       this.shapes.set(id, buildPart(part));
       await pause();
