@@ -8,6 +8,7 @@ interface Props {
 
 /** Панель для проверяющего. В настоящем кабинете её нет. */
 export function DemoBar({ stage, onChange }: Props) {
+  const at = STAGES.indexOf(stage);
   return (
     <aside className="demo" aria-label="Демонстрация состояний">
       <span className="demo-title">Демо: состояние заявки</span>
@@ -18,6 +19,7 @@ export function DemoBar({ stage, onChange }: Props) {
           </button>
         ))}
       </div>
+      <button type="button" className="demo-step" aria-label="Предыдущее состояние" disabled={at === 0} onClick={() => onChange(STAGES[at - 1])} />
       <select
         className="demo-select demo-stage"
         aria-label="Состояние заявки"
@@ -30,6 +32,7 @@ export function DemoBar({ stage, onChange }: Props) {
           </option>
         ))}
       </select>
+      <button type="button" className="demo-step demo-next" aria-label="Следующее состояние" disabled={at === STAGES.length - 1} onClick={() => onChange(STAGES[at + 1])} />
     </aside>
   );
 }

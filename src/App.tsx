@@ -3,6 +3,7 @@ import data from './data/order.json';
 import { DemoBar } from './components/DemoBar';
 import { InvoicePanel } from './components/InvoicePanel';
 import { ItemsTable } from './components/ItemsTable';
+import { PhoneBar } from './components/PhoneBar';
 import { PayerDetails } from './components/PayerDetails';
 import { StatusHeader } from './components/StatusHeader';
 import { buildOrderView, stageFromOrder } from './domain/order';
@@ -58,6 +59,7 @@ export function App() {
           <ItemsTable view={view} />
           <PayerDetails payer={order.payer} stage={stage} />
         </div>
+        <PhoneBar view={view} invoice={order.invoice} onDecide={decide} />
       </main>
     </>
   );
